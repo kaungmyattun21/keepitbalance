@@ -57,7 +57,7 @@ export function SignupPage() {
   return (
     <AuthCard
       title="Create your account"
-      description="Track money, meals and water in one place."
+      description="Track your spending, budgets and bills in one place."
       footer={
         <p>
           Already have an account?{" "}

@@ -11,7 +11,7 @@ export function NotFoundPage() {
       description="The page you're looking for doesn't exist or has moved."
       action={
         <Button asChild variant="outline">
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/">Back to finance</Link>
         </Button>
       }
     />

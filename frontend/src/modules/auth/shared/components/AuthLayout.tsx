@@ -17,7 +17,7 @@ export function AuthLayout() {
         <main id={MAIN_CONTENT_ID} tabIndex={-1} className="w-full outline-none">
           <Outlet />
         </main>
-        <p className="text-center text-xs text-muted-foreground">Money, meals and health, in balance.</p>
+        <p className="text-center text-xs text-muted-foreground">Your money, in balance.</p>
       </div>
       <ScrollRestoration />
     </div>

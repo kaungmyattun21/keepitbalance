@@ -480,21 +480,6 @@ describe("finance sections", () => {
     expect(await cashFlow.findByText("Add your income to complete the picture.")).toBeTruthy();
     expect(cashFlow.queryByText(/% of recorded income/)).toBeNull();
   });
-
-  it("switches sections with links that mark the current one", async () => {
-    renderFinance("/finance");
-    const sections = within(await screen.findByRole("navigation", { name: "Finance sections" }));
-    expect(sections.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
-
-    await userEvent.click(sections.getByRole("link", { name: "Bills" }));
-
-    expect(await screen.findByRole("heading", { name: "Recurring bills" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "No bills yet" })).toBeTruthy();
-    expect(sections.getByRole("link", { name: "Bills" }).getAttribute("aria-current")).toBe("page");
-
-    await userEvent.click(sections.getByRole("link", { name: "Transactions" }));
-    expect(await screen.findByRole("region", { name: "Add transaction" })).toBeTruthy();
-  });
 });
 
 describe("budgets", () => {

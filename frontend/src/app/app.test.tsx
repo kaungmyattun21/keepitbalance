@@ -16,6 +16,18 @@ import { redirectToLoginOnSessionExpiry } from "./session-expiry.ts";
 const server = createFetchMock();
 let session: ReturnType<typeof sessionFixture> | null;
 
+function emptySummary(request: Request) {
+  return {
+    month: new URL(request.url).searchParams.get("month"),
+    totalIncome: "0.00",
+    totalExpense: "0.00",
+    net: "0.00",
+    byCategory: [],
+  };
+}
+
+const findOverview = () => screen.findByRole("region", { name: "Cash flow" });
+
 function renderAt(path: string) {
   const memoryRouter = createMemoryRouter(routes, { initialEntries: [path] });
   render(
@@ -35,7 +47,15 @@ beforeEach(() => {
   );
   server.on("GET /api/v1/auth/get-session", () => json(200, session));
   server.on("GET /api/v1/auth-config", () => json(200, { google: false }));
-  server.on("GET /api/v1/health", () => json(200, { status: "ok" }));
+  server.on("GET /api/v1/transactions/summary", (request) => json(200, emptySummary(request)));
+  server.on("GET /api/v1/budgets", (request) =>
+    json(200, {
+      month: new URL(request.url).searchParams.get("month"),
+      totalBudget: "0.00",
+      totalSpent: "0.00",
+      groups: [],
+    }),
+  );
 });
 
 afterEach(() => {
@@ -48,29 +68,35 @@ afterEach(() => {
 });
 
 describe("app shell", () => {
-  it("loads the dashboard's data before rendering it", async () => {
-    renderAt("/");
+  it("opens the finance overview from the root", async () => {
+    const router = renderAt("/");
 
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
-    expect(screen.getByText(/Welcome back, Kaung/)).toBeTruthy();
-    expect(screen.getByTestId("api-status").textContent).toBe("ok");
+    expect(await findOverview()).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/finance");
   });
 
-  it("shows modules that aren't built yet as disabled, not as links", async () => {
-    renderAt("/");
-    await screen.findByRole("heading", { name: "Dashboard" });
+  it("switches finance sections from the main navigation and marks the current one", async () => {
+    renderAt("/finance");
+    await findOverview();
+    const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
+    expect(nav.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
 
-    expect(screen.getAllByRole("link", { name: "Dashboard" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "Finance" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /Groceries/ }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("link", { name: /Health/ })).toBeNull();
+    server.on("GET /api/v1/bills", () => json(200, { data: [] }));
+    server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
+    await userEvent.click(nav.getByRole("link", { name: "Bills" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Recurring bills" }, { timeout: 3000 }),
+    ).toBeTruthy();
+    expect(nav.getByRole("link", { name: "Bills" }).getAttribute("aria-current")).toBe("page");
+    expect(nav.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("names each page in the document title and lets keyboard users skip to the content", async () => {
     renderAt("/");
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await findOverview();
 
-    await waitFor(() => expect(document.title).toBe("Dashboard · KeepItBalance"));
+    await waitFor(() => expect(document.title).toBe("Finance overview · KeepItBalance"));
     const skipLink = screen.getByRole("link", { name: "Skip to content" });
     expect(document.querySelector(skipLink.getAttribute("href")!)?.tagName).toBe("MAIN");
   });
@@ -84,26 +110,26 @@ describe("app shell", () => {
 
   it("retries a temporary server error automatically", async () => {
     let calls = 0;
-    server.on("GET /api/v1/health", () => {
+    server.on("GET /api/v1/transactions/summary", (request) => {
       calls += 1;
       return calls === 1
         ? json(500, { error: { code: "INTERNAL_ERROR", message: "Oops" } })
-        : json(200, { status: "ok" });
+        : json(200, emptySummary(request));
     });
 
     renderAt("/");
 
-    expect(await screen.findByRole("heading", { name: "Dashboard" }, { timeout: 3000 })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Cash flow" }, { timeout: 3000 })).toBeTruthy();
     expect(calls).toBe(2);
   });
 
   it("shows an error with a working retry when a loader fails for good", async () => {
     let calls = 0;
-    server.on("GET /api/v1/health", () => {
+    server.on("GET /api/v1/transactions/summary", (request) => {
       calls += 1;
       return calls === 1
         ? json(404, { error: { code: "NOT_FOUND", message: "Gone for now" } })
-        : json(200, { status: "ok" });
+        : json(200, emptySummary(request));
     });
 
     renderAt("/");
@@ -111,7 +137,7 @@ describe("app shell", () => {
     expect(await screen.findByRole("heading", { name: "Couldn't load this page" })).toBeTruthy();
     expect(screen.getByText("Gone for now")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+    expect(await findOverview()).toBeTruthy();
   });
 });
 
@@ -130,8 +156,8 @@ describe("authentication", () => {
   it("keeps logged-in users away from the login page", async () => {
     const router = renderAt("/login");
 
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/");
+    expect(await findOverview()).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/finance");
   });
 });
 
@@ -190,7 +216,7 @@ describe("quick transaction log", () => {
     );
   });
   async function openLog() {
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await findOverview();
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     const trigger = nav.getByRole("button", { name: "Log transaction" });
     await userEvent.click(trigger);
@@ -204,16 +230,16 @@ describe("quick transaction log", () => {
   }
   it("logs from the center button without leaving the screen and refreshes finance totals", async () => {
     const router = renderAt("/");
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await findOverview();
     expect(server.calls("GET /api/v1/category-groups")).toHaveLength(0);
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     const plus = nav.getByRole("button", { name: "Log transaction" });
     expect(
-      nav.getByRole("link", { name: "Finance" }).compareDocumentPosition(plus) &
+      nav.getByRole("link", { name: "Transactions" }).compareDocumentPosition(plus) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      plus.compareDocumentPosition(nav.getByRole("link", { name: "Groceries" })) &
+      plus.compareDocumentPosition(nav.getByRole("link", { name: "Budgets" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     queryClient.setQueryData(["finance", "budgets", "2026-10"], {});
@@ -238,7 +264,7 @@ describe("quick transaction log", () => {
       categoryId: expenseId,
       note: "Market trip",
     });
-    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.pathname).toBe("/finance");
     expect(queryClient.getQueryState(["finance", "budgets", "2026-10"])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(["finance", "transactions", "summary", "2026-10"])?.isInvalidated).toBe(
       true,
@@ -288,7 +314,7 @@ describe("quick transaction log", () => {
       json(404, { error: { code: "NOT_FOUND", message: "Unavailable" } }),
     );
     renderAt("/");
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await findOverview();
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     await userEvent.click(nav.getByRole("button", { name: "Log transaction" }));
     const drawer = within(await screen.findByRole("dialog", { name: "Log transaction" }));

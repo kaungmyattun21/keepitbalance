@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { redirect, type RouteObject } from "react-router";
 import {
   AuthLayout,
   guestOnly,
@@ -9,8 +9,6 @@ import {
   lazyVerifiedPage,
   requireSession,
 } from "@/modules/auth";
-import { lazyDashboardPage } from "@/modules/dashboard";
-import { groceriesRoute } from "@/modules/groceries";
 import { financeRoute } from "@/modules/finance";
 import { NotFoundPage, PageLoader, RouteErrorBoundary } from "@/modules/shell";
 import { AppShell } from "./AppShell.tsx";
@@ -26,9 +24,8 @@ export const routes: RouteObject[] = [
       {
         ErrorBoundary: RouteErrorBoundary,
         children: [
-          { index: true, lazy: lazyDashboardPage },
+          { index: true, loader: () => redirect("/finance") },
           financeRoute,
-          groceriesRoute,
           { path: "*", Component: NotFoundPage },
         ],
       },

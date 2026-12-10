@@ -1,7 +1,6 @@
 import { Link, Outlet, useLocation, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/shared/components/Page";
-import { FinanceTabs } from "./FinanceTabs.tsx";
 
 export function FinanceLayout() {
   const { pathname } = useLocation();
@@ -15,9 +14,6 @@ export function FinanceLayout() {
           title="Finance"
           description="Your money at a glance, from daily spending to monthly totals."
         />
-      </div>
-      <div className="hidden md:block">
-        <FinanceTabs />
       </div>
       {pathname.replace(/\/$/, "") !== "/finance" && (
         <Link

@@ -29,7 +29,7 @@ const idleClasses: Record<NavItemVariant, string> = {
 };
 
 export function NavItemLink({ item, variant }: NavItemLinkProps) {
-  const { label, to, icon: Icon, preload, comingSoon } = item;
+  const { label, to, end, icon: Icon, preload, comingSoon } = item;
   const layout = cn(
     "flex items-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
     layoutClasses[variant],
@@ -87,7 +87,7 @@ export function NavItemLink({ item, variant }: NavItemLinkProps) {
   return (
     <NavLink
       to={to}
-      end={to === "/"}
+      end={end ?? to === "/"}
       title={hideLabel ? label : undefined}
       onPointerEnter={handleIntent}
       onFocus={handleIntent}
