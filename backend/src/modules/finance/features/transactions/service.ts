@@ -117,14 +117,6 @@ export async function updateTransaction(
   if (!existing) throw notFound("Transaction not found");
 
   const type = toDbType[input.type];
-  const changesTypeOrCategory = existing.type !== type || existing.categoryId !== input.categoryId;
-  if (existing.shoppingListId && changesTypeOrCategory) {
-    throw conflict(
-      "TRANSACTION_FROM_SHOPPING",
-      "A shopping expense keeps its type and category. You can still change its amount, date and note.",
-    );
-  }
-
   await requireMatchingCategory(userId, input.categoryId, type);
 
   const data = {
@@ -163,13 +155,6 @@ export async function deleteTransaction(userId: string, transactionId: string): 
     throw conflict(
       "CONFLICT",
       "A receipt purchase can't be deleted. You can edit its amount, date, note or category.",
-    );
-  }
-
-  if (existing.shoppingListId) {
-    throw conflict(
-      "TRANSACTION_FROM_SHOPPING",
-      "A shopping expense can't be deleted. Reopen the shopping list instead.",
     );
   }
 
