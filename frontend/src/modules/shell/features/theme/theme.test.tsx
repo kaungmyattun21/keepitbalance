@@ -38,12 +38,12 @@ it("starts dark, cycles dark → system → light, applies it, and remembers it"
 
   expect(useThemeStore.getState().theme).toBe("dark");
   expect(isDark()).toBe(true);
-  expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#040a17");
+  expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#0f1412");
 
   await toggle();
   expect(useThemeStore.getState().theme).toBe("system");
   expect(isDark()).toBe(false);
-  expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#f7f3eb");
+  expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#f6f7f5");
 
   await toggle();
   expect(useThemeStore.getState().theme).toBe("light");
