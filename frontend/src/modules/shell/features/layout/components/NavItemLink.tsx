@@ -10,16 +10,16 @@ type NavItemLinkProps = {
 };
 
 const layoutClasses: Record<NavItemVariant, string> = {
-  sidebar: "h-10 gap-3 rounded-xl px-3 text-sm",
-  compact: "size-10 justify-center rounded-xl",
+  sidebar: "h-11 gap-3 rounded-full px-4 text-sm",
+  compact: "size-11 justify-center rounded-full",
   bottom:
-    "min-h-16 min-w-0 flex-1 flex-col justify-center gap-1 rounded-xl px-1 py-1 text-[0.6875rem] font-medium",
+    "min-h-16 min-w-0 flex-1 flex-col justify-center gap-1 rounded-xl px-1 py-1 text-caption",
 };
 
 const activeClasses: Record<NavItemVariant, string> = {
-  sidebar: "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
-  compact: "bg-sidebar-accent text-sidebar-accent-foreground",
-  bottom: "text-brand",
+  sidebar: "bg-sidebar-primary font-semibold text-sidebar-primary-foreground",
+  compact: "bg-sidebar-primary text-sidebar-primary-foreground",
+  bottom: "font-semibold text-foreground",
 };
 
 const idleClasses: Record<NavItemVariant, string> = {
@@ -41,12 +41,12 @@ export function NavItemLink({ item, variant }: NavItemLinkProps) {
       <span
         className={cn(
           "flex items-center justify-center",
-          variant === "bottom" && "h-8 w-12 rounded-xl transition-colors",
-          variant === "bottom" && isActive && "bg-sidebar-accent",
+          variant === "bottom" && "h-8 w-12 rounded-full transition-colors",
+          variant === "bottom" && isActive && "bg-sidebar-primary text-sidebar-primary-foreground",
         )}
       >
         <Icon
-          className={cn("shrink-0", variant === "bottom" ? "size-5" : "size-4", isActive && "text-brand")}
+          className={cn("shrink-0", variant === "bottom" ? "size-5" : "size-4")}
           strokeWidth={isActive ? 2.25 : 1.75}
           aria-hidden
         />

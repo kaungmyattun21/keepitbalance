@@ -13,7 +13,7 @@ export function Sidebar({ navItems }: { navItems: NavItem[] }) {
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-svh shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out md:flex",
+        "sticky top-0 hidden h-svh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out md:flex",
         collapsed ? "w-[4.5rem] items-center" : "w-60",
       )}
     >
