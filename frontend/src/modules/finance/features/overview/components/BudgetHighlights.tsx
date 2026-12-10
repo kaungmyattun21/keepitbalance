@@ -74,7 +74,7 @@ export function BudgetHighlights({ monthlyBudgets }: { monthlyBudgets: MonthlyBu
                     pathLength="100"
                     strokeDasharray={`${length} ${100 - length}`}
                     strokeDashoffset={-offset}
-                    className={categoryChartColor(budget.category.icon, budget.category.id)}
+                    className={categoryChartColor(budget.category.id)}
                   />
                 ))}
               </svg>

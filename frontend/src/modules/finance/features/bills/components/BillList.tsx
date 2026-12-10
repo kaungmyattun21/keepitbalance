@@ -59,6 +59,7 @@ export function BillList({
                 <p className="mt-1 text-sm text-muted-foreground">
                   <CategoryIcon
                     icon={bill.category.icon}
+                    categoryId={bill.category.id}
                     variant="plain"
                     className="mr-1 inline-block size-3.5 align-text-bottom"
                   />

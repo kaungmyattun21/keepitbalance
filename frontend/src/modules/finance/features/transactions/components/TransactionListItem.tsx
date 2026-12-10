@@ -20,15 +20,19 @@ export function TransactionListItem({ transaction, onEdit, onDelete, onView }: T
   const TypeIcon = isIncome ? ArrowDownLeft : ArrowUpRight;
 
   return (
-    <li className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-4 @lg/section:flex @lg/section:gap-3">
+    <li className="flex min-h-[3.625rem] min-w-0 items-center gap-3 py-2 pr-2 pl-4">
       {transaction.category.icon ? (
-        <CategoryIcon icon={transaction.category.icon} className="row-span-2 size-9" />
+        <CategoryIcon
+          icon={transaction.category.icon}
+          categoryId={transaction.category.id}
+          className="size-10"
+        />
       ) : (
         <span
           aria-hidden
           className={cn(
-            "row-span-2 flex size-9 shrink-0 items-center justify-center rounded-xl",
-            isIncome ? "bg-brand-subtle/60 text-brand" : "bg-muted text-muted-foreground",
+            "flex size-10 shrink-0 items-center justify-center rounded-full",
+            isIncome ? "bg-emerald-tint text-emerald" : "bg-muted text-muted-foreground",
           )}
         >
           <TypeIcon className="size-4" />
@@ -37,11 +41,11 @@ export function TransactionListItem({ transaction, onEdit, onDelete, onView }: T
 
       <button
         type="button"
-        className="col-start-2 min-w-0 flex-1 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring"
+        className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring"
         aria-label={`View ${accessibleName}`}
         onClick={() => onView(transaction)}
       >
-        <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+        <p className="flex min-w-0 items-center gap-1.5 text-row">
           <span className="min-w-0 truncate">{transaction.category.name}</span>
           {transaction.receipt && (
             <Paperclip
@@ -51,24 +55,16 @@ export function TransactionListItem({ transaction, onEdit, onDelete, onView }: T
             />
           )}
         </p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {formattedDate}
-          {transaction.note && ` · ${transaction.note}`}
-        </p>
+        {transaction.note && <p className="truncate text-caption text-muted-foreground">{transaction.note}</p>}
       </button>
 
-      <p
-        className={cn(
-          "col-start-2 row-start-2 min-w-0 text-sm font-medium wrap-anywhere tabular-nums @lg/section:shrink-0",
-          isIncome ? "text-brand" : "text-foreground",
-        )}
-      >
+      <p className={cn("shrink-0 text-row", isIncome ? "text-emerald" : "text-foreground")}>
         <span className="sr-only">{isIncome ? "Income" : "Expense"} </span>
         <span aria-hidden>{isIncome ? "+" : "−"}</span>
         {formattedAmount}
       </p>
 
-      <div className="col-start-3 row-span-2 row-start-1 flex shrink-0 items-center">
+      <div className="flex shrink-0 items-center">
         <Button
           variant="ghost"
           size="icon-sm"

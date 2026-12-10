@@ -44,7 +44,7 @@ export function CategoryBreakdown({
             {categories.map((category) => (
               <span
                 key={category.categoryId}
-                className={categoryChartColor(category.icon, category.categoryId)}
+                className={categoryChartColor(category.categoryId)}
                 style={{ width: `${total > 0 ? (Number(category.total) / total) * 100 : 0}%` }}
               />
             ))}
@@ -57,10 +57,10 @@ export function CategoryBreakdown({
               >
                 <span className="flex min-w-0 basis-28 items-center gap-2 text-sm">
                   <span
-                    className={`size-2 shrink-0 rounded-full ${categoryChartColor(category.icon, category.categoryId)}`}
+                    className={`size-2 shrink-0 rounded-full ${categoryChartColor(category.categoryId)}`}
                     aria-hidden
                   />
-                  <CategoryIcon icon={category.icon} variant="plain" />
+                  <CategoryIcon icon={category.icon} categoryId={category.categoryId} variant="plain" />
                   <span className="min-w-0 truncate font-medium" title={category.name}>
                     {category.name}
                   </span>

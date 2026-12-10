@@ -65,7 +65,7 @@ export function CategoryGroupCard({ group, groups }: { group: CategoryGroup; gro
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex min-w-0 flex-1 items-center gap-2 font-medium">
-                  <CategoryIcon icon={category.icon} />
+                  <CategoryIcon icon={category.icon} categoryId={category.id} />
                   <span className="min-w-0 wrap-anywhere">{category.name}</span>
                 </span>
                 <div className="flex gap-2">

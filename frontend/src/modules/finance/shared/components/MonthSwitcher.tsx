@@ -10,10 +10,11 @@ type MonthSwitcherProps = {
 
 export function MonthSwitcher({ month, onMonthChange }: MonthSwitcherProps) {
   return (
-    <div className="flex w-full max-w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:justify-start">
+    <div className="flex w-full max-w-full min-w-0 items-center justify-between gap-1 rounded-full bg-muted p-1 sm:w-auto sm:justify-start">
       <Button
         variant="ghost"
         size="icon-sm"
+        className="hover:bg-card"
         aria-label="Previous month"
         onClick={() => onMonthChange(shiftMonth(month, -1))}
       >
@@ -21,13 +22,14 @@ export function MonthSwitcher({ month, onMonthChange }: MonthSwitcherProps) {
       </Button>
       <p
         aria-live="polite"
-        className="min-w-0 flex-1 text-center text-sm font-medium tabular-nums sm:min-w-28 sm:flex-none"
+        className="min-w-0 flex-1 text-center text-body font-semibold tabular-nums sm:min-w-28 sm:flex-none"
       >
         {formatMonth(month)}
       </p>
       <Button
         variant="ghost"
         size="icon-sm"
+        className="hover:bg-card"
         aria-label="Next month"
         onClick={() => onMonthChange(shiftMonth(month, 1))}
       >

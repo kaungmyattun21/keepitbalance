@@ -69,7 +69,7 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
     .map((category) => ({
       value: category.id,
       label: category.name,
-      icon: createElement(CategoryIcon, { icon: category.icon, className: "size-6 rounded-lg" }),
+      icon: createElement(CategoryIcon, { icon: category.icon, categoryId: category.id, className: "size-6 rounded-lg" }),
       group: groups.find((group) => group.id === category.groupId)?.name,
     }));
 
