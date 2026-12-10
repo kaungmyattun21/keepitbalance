@@ -1,5 +1,6 @@
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import { Check } from "lucide-react";
+import { billStatus, type BillStatus } from "../bill-status.ts";
 import { cn } from "@/shared/lib/utils";
 import type { Bill } from "@keepitbalance/shared/finance";
 import { SectionCard } from "@/shared/components/SectionCard";
@@ -10,18 +11,41 @@ import { sumMoney } from "@/shared/lib/money";
 
 type BillListProps = {
   title: string;
-  overdue?: boolean;
   paid?: boolean;
+  today: string;
   bills: Bill[];
   onEdit: (bill: Bill) => void;
   onPay: (bill: Bill) => void;
   onDelete: (bill: Bill) => void;
 };
+const chipClasses: Record<Exclude<BillStatus, "upcoming">, { label: string; classes: string }> = {
+  paid: { label: "Paid", classes: "bg-emerald-tint text-emerald" },
+  "due-soon": { label: "Due soon", classes: "bg-champagne-tint text-champagne" },
+  overdue: { label: "Overdue", classes: "bg-rosewood-tint text-rosewood" },
+};
+
+function StatusChip({ status, paidLabel }: { status: BillStatus; paidLabel?: string }) {
+  if (status === "upcoming") return null;
+  const { label, classes } = chipClasses[status];
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-semibold",
+        classes,
+      )}
+      aria-label={status === "paid" ? paidLabel : undefined}
+    >
+      {status === "paid" && <Check className="size-3.5" aria-hidden />}
+      {label}
+    </span>
+  );
+}
+
 export function BillList({
   title,
   bills,
-  overdue = false,
   paid = false,
+  today,
   onEdit,
   onPay,
   onDelete,
@@ -30,33 +54,27 @@ export function BillList({
   return (
     <SectionCard
       title={title}
-      className={overdue ? "[&_[data-slot=card-title]]:text-destructive" : undefined}
       description={
         paid
           ? `${bills.length} ${bills.length === 1 ? "bill" : "bills"} paid · next payments scheduled`
           : `${bills.length} ${bills.length === 1 ? "bill" : "bills"} · ${formatMoney(sumMoney(bills.map((bill) => bill.amount)))} due`
       }
     >
-      <ul className="space-y-1">
+      <ul className="divide-y divide-border">
         {bills.map((bill) => (
           <li key={bill.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">
-              <h3 className={cn("min-w-0 font-medium break-words", overdue && "text-destructive")}>
-                {bill.name}
-              </h3>
-              {paid && bill.lastPaidDate && (
-                <span
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brand/15 bg-brand-subtle/50 px-2.5 py-1 text-xs font-medium text-brand"
-                  aria-label={`Last payment paid on ${formatCalendarDate(bill.lastPaidDate)}`}
-                >
-                  <Check className="size-3.5" aria-hidden />
-                  Paid
-                </span>
-              )}
+              <h3 className="min-w-0 text-row break-words">{bill.name}</h3>
+              <StatusChip
+                status={billStatus(bill, today)}
+                paidLabel={
+                  bill.lastPaidDate ? `Last payment paid on ${formatCalendarDate(bill.lastPaidDate)}` : undefined
+                }
+              />
             </div>
             <div className="flex min-w-0 flex-col gap-3 @2xl/section:flex-row @2xl/section:items-center @2xl/section:justify-between">
               <div className="min-w-0 flex-1 wrap-anywhere">
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-body text-muted-foreground">
                   <CategoryIcon
                     icon={bill.category.icon}
                     categoryId={bill.category.id}
@@ -64,12 +82,10 @@ export function BillList({
                     className="mr-1 inline-block size-3.5 align-text-bottom"
                   />
                   {bill.category.name} · {bill.frequency} ·{" "}
-                  <span className={cn(overdue && "font-medium text-destructive")}>
-                    {paid ? "Next due" : "Due"} {formatCalendarDate(bill.nextDueDate)}
-                  </span>
+                  {paid ? "Next due" : "Due"} {formatCalendarDate(bill.nextDueDate)}
                 </p>
                 {bill.lastPaidDate && (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-caption text-muted-foreground">
                     Last paid {formatCalendarDate(bill.lastPaidDate)}
                   </p>
                 )}
@@ -77,8 +93,7 @@ export function BillList({
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cn(
-                    "w-full min-w-0 font-medium wrap-anywhere tabular-nums @2xl/section:mr-2 @2xl/section:w-auto",
-                    overdue && "text-destructive",
+                    "w-full min-w-0 text-row wrap-anywhere @2xl/section:mr-2 @2xl/section:w-auto",
                   )}
                 >
                   {paid && (

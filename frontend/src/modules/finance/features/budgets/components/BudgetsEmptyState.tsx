@@ -6,13 +6,13 @@ export function BudgetsEmptyState() {
   return (
     <section
       aria-labelledby="budgets-empty-heading"
-      className="flex flex-col items-center gap-4 rounded-xl bg-card px-6 py-14 text-center"
+      className="flex flex-col items-center gap-4 rounded-[1.25rem] border border-border bg-card px-6 py-14 text-center"
     >
-      <span className="flex size-12 items-center justify-center rounded-full bg-brand-subtle text-brand">
+      <span className="flex size-12 items-center justify-center rounded-full bg-emerald-tint text-emerald">
         <PiggyBank className="size-5" aria-hidden />
       </span>
       <div className="flex max-w-sm flex-col gap-1.5">
-        <h2 id="budgets-empty-heading" className="font-heading text-lg font-semibold tracking-tight">
+        <h2 id="budgets-empty-heading" className="text-title">
           No budgets yet
         </h2>
         <p className="text-sm text-muted-foreground">

@@ -552,8 +552,9 @@ describe("budgets", () => {
     renderFinance("/finance/budgets");
 
     const list = within(await screen.findByRole("region", { name: "Monthly budgets" }));
-    expect(list.getByText("30.20 left (93% used)")).toBeTruthy();
-    expect(list.getByText("Over by 12.50 (113% used)")).toBeTruthy();
+    expect(list.getByText("30.20 remaining")).toBeTruthy();
+    expect(list.getByText("389.80 spent · Cap 420.00 · 93% used")).toBeTruthy();
+    expect(list.getByText("Over by 12.50")).toBeTruthy();
 
     await userEvent.click(list.getByRole("button", { name: "Manage budgets" }));
     const form = within(await screen.findByRole("dialog", { name: "Manage budgets" }));

@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
+import { mascotStateFor } from "../../../shared/mascot-state.ts";
 import {
   Sheet,
   SheetContent,
@@ -18,18 +20,21 @@ export function QuickTransactionEntry() {
     <Sheet open={open} onOpenChange={setOpen}>
       <div className="flex flex-col items-center gap-0.5">
         <SheetTrigger asChild>
-          <Button size="icon" className="size-12 rounded-2xl" aria-label="Log transaction">
+          <Button size="icon" className="size-12 rounded-full" aria-label="Log transaction">
             <Plus className="size-6" aria-hidden />
           </Button>
         </SheetTrigger>
-        <span className="text-[0.6875rem] font-medium text-brand" aria-hidden>
+        <span className="text-caption text-foreground" aria-hidden>
           Log
         </span>
       </div>
       <SheetContent className="sm:max-w-md">
-        <SheetHeader className="p-5 pr-18 sm:pr-14">
-          <SheetTitle>Log transaction</SheetTitle>
-          <SheetDescription>A quick entry, right where you are.</SheetDescription>
+        <SheetHeader className="flex-row items-center justify-between gap-3 p-5 pr-18 sm:pr-14">
+          <div className="flex min-w-0 flex-col gap-2">
+            <SheetTitle>Log transaction</SheetTitle>
+            <SheetDescription>A quick entry, right where you are.</SheetDescription>
+          </div>
+          <DiamondMascot state={mascotStateFor(null, true)} className="size-14" />
         </SheetHeader>
         {open && (
           <Suspense

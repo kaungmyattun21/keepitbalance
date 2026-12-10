@@ -19,20 +19,20 @@ export function BudgetList({ monthlyBudgets, onMonthChange }: BudgetListProps) {
       description={`${formatMoney(monthlyBudgets.totalSpent)} spent of ${formatMoney(monthlyBudgets.totalBudget)}`}
       action={<MonthSwitcher month={monthlyBudgets.month} onMonthChange={onMonthChange} />}
     >
-      <ul className="flex flex-col gap-6">
+      <ul className="flex flex-col gap-4">
         {monthlyBudgets.groups.map((entry) => (
           <li key={entry.group.id}>
-            <details open className="rounded-xl bg-muted/20 p-4 sm:p-5">
-              <summary className="cursor-pointer text-sm font-medium wrap-anywhere">
+            <details open className="rounded-2xl border border-border p-4 sm:p-5">
+              <summary className="cursor-pointer text-row wrap-anywhere">
                 {entry.group.name}
-                <span className="mt-1 block text-sm font-normal text-muted-foreground tabular-nums">
+                <span className="mt-1 block text-body text-muted-foreground tabular-nums">
                   {formatMoney(entry.spent)} spent of {formatMoney(entry.amount)} ·{" "}
                   {entry.remaining.startsWith("-")
                     ? `Over by ${formatMoney(entry.remaining.slice(1))}`
                     : `${formatMoney(entry.remaining)} left`}
                 </span>
               </summary>
-              <ul className="mt-5 flex flex-col gap-5">
+              <ul className="mt-5 flex flex-col gap-6">
                 {entry.budgets.map((budget) => (
                   <BudgetProgressItem key={budget.id} budget={budget} />
                 ))}

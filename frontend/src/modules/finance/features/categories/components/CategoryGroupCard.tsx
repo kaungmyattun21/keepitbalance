@@ -52,9 +52,9 @@ export function CategoryGroupCard({ group, groups }: { group: CategoryGroup; gro
           No categories yet. Add one to start tracking spending or income.
         </p>
       )}
-      <ul className="space-y-1">
+      <ul className="divide-y divide-border">
         {group.categories.map((category) => (
-          <li key={category.id} className="py-3">
+          <li key={category.id} className="py-3 first:pt-0 last:pb-0">
             {typeof editor === "object" && editor?.id === category.id ? (
               <CategoryEditor
                 group={group}

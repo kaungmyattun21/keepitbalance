@@ -60,7 +60,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
             <TransactionTypeField value={selectedType} onChange={changeType} disabled={pending} />
           </div>
           <div className="relative my-5 text-center">
-            <label htmlFor="quick-transaction-amount" className="text-xs text-muted-foreground">
+            <label htmlFor="quick-transaction-amount" className="text-body text-muted-foreground">
               Amount
             </label>
             <input
@@ -74,8 +74,8 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               aria-invalid={Boolean(form.formState.errors.amount)}
               aria-describedby={form.formState.errors.amount ? "quick-transaction-amount-error" : undefined}
               className={cn(
-                "mt-1 block h-16 w-full min-w-0 rounded-xl bg-transparent px-2 text-center text-[clamp(1.75rem,9vw,3rem)] font-medium tracking-tight tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                income ? "text-brand placeholder:text-brand/40" : "text-expense placeholder:text-expense/40",
+                "mt-1 block h-16 w-full min-w-0 rounded-xl bg-transparent px-2 text-center font-heading text-[clamp(1.75rem,9vw,3rem)] font-semibold tracking-[-0.025em] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                income ? "text-emerald placeholder:text-emerald/40" : "text-foreground placeholder:text-foreground/30",
               )}
             />
             <FieldError id="quick-transaction-amount-error" errors={[form.formState.errors.amount]} />
@@ -108,7 +108,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
             {categoryOptions.length === 0 && (
               <p className="text-xs text-muted-foreground">
                 No categories for this type.{" "}
-                <Link className="text-brand underline" to="/finance/categories" onClick={onSaved}>
+                <Link className="text-emerald underline" to="/finance/categories" onClick={onSaved}>
                   Manage categories
                 </Link>
               </p>
@@ -140,7 +140,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
                   variant="ghost"
                   disabled={pending}
                   aria-label={key === "." ? "Decimal point" : key === "Backspace" ? "Delete last digit" : key}
-                  className="h-11 rounded-xl bg-muted/35 text-xl font-normal tabular-nums hover:bg-muted sm:h-12"
+                  className="h-11 rounded-xl border border-border bg-card text-xl font-medium tabular-nums transition-transform hover:bg-muted active:scale-95 sm:h-12"
                   onClick={() => pressKey(key)}
                 >
                   {key === "Backspace" ? <Delete className="size-5" aria-hidden /> : key}
@@ -161,7 +161,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               Show keypad
             </Button>
           )}
-          <Button type="submit" disabled={pending} className="h-12 w-full">
+          <Button type="submit" disabled={pending} className="h-12 w-full text-base font-semibold">
             {pending ? "Saving…" : income ? "Save income" : "Save expense"}
           </Button>
         </div>

@@ -40,7 +40,7 @@ export function BillsPage() {
         <DocumentTitle title="Bills" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-heading text-lg font-semibold tracking-tight">Recurring bills</h2>
+            <h2 className="text-title">Recurring bills</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Track what's due and record payments when you make them.
             </p>
@@ -64,9 +64,9 @@ export function BillsPage() {
         {bills.length === 0 && (
           <section
             aria-label="No bills yet"
-            className="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-14 text-center"
+            className="flex flex-col items-center gap-3 rounded-[1.25rem] border border-border bg-card px-6 py-14 text-center"
           >
-            <CalendarClock className="size-8 text-brand" aria-hidden />
+            <CalendarClock className="size-8 text-emerald" aria-hidden />
             <h3 className="text-lg font-semibold">No bills yet</h3>
             <p className="text-sm text-muted-foreground">
               Add your rent, utilities or subscriptions to see upcoming payments here.
@@ -74,8 +74,8 @@ export function BillsPage() {
           </section>
         )}
         {paid.length > 0 && outstanding.length === 0 && (
-          <div role="status" className="flex items-start gap-3 rounded-2xl bg-brand-subtle/40 p-4">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+          <div role="status" className="flex items-start gap-3 rounded-[1.25rem] bg-emerald-tint p-4">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald" aria-hidden />
             <div>
               <p className="text-sm font-medium">All bills paid for now</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -86,7 +86,7 @@ export function BillsPage() {
         )}
         <BillList
           title="Overdue"
-          overdue
+          today={today}
           bills={outstanding.filter((bill) => bill.nextDueDate < today)}
           onEdit={setEditor}
           onPay={setPaying}
@@ -94,6 +94,7 @@ export function BillsPage() {
         />
         <BillList
           title="Due today"
+          today={today}
           bills={outstanding.filter((bill) => bill.nextDueDate === today)}
           onEdit={setEditor}
           onPay={setPaying}
@@ -101,6 +102,7 @@ export function BillsPage() {
         />
         <BillList
           title="Upcoming"
+          today={today}
           bills={outstanding.filter((bill) => bill.nextDueDate > today)}
           onEdit={setEditor}
           onPay={setPaying}
@@ -109,6 +111,7 @@ export function BillsPage() {
         <BillList
           title="Paid"
           paid
+          today={today}
           bills={paid}
           onEdit={setEditor}
           onPay={setPaying}
