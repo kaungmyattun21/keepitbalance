@@ -22,7 +22,7 @@ export function BudgetList({ monthlyBudgets, onMonthChange }: BudgetListProps) {
       <ul className="flex flex-col gap-4">
         {monthlyBudgets.groups.map((entry) => (
           <li key={entry.group.id}>
-            <details open className="rounded-2xl border border-border p-4 sm:p-5">
+            <details open className="rounded-lg border border-border p-4 sm:p-5">
               <summary className="cursor-pointer text-row wrap-anywhere">
                 {entry.group.name}
                 <span className="mt-1 block text-body text-muted-foreground tabular-nums">

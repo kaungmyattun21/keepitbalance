@@ -74,7 +74,7 @@ export function TransactionList({ categories }: { categories: Category[] }) {
                 {formatMoney(day.netAmount)}
               </p>
             </div>
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-border/75 dark:divide-border">
               {day.transactions.map((transaction) => (
                 <TransactionListItem
                   key={transaction.id}

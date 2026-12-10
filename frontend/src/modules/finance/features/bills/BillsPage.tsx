@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
 import type { Bill } from "@keepitbalance/shared/finance";
 import { todayIn } from "@keepitbalance/shared/dates";
 import { CalendarClock, CheckCircle2, Plus } from "lucide-react";
@@ -26,7 +25,6 @@ export function BillsPage() {
   const groups = useCategoryGroups();
   const user = useCurrentUser();
   const today = todayIn(user.timezone ?? "UTC");
-  const location = useLocation();
   const [editor, setEditor] = useState<Bill | "new" | null>(null);
   const [paying, setPaying] = useState<Bill | null>(null);
   const [deleting, setDeleting] = useState<Bill | null>(null);
@@ -46,13 +44,6 @@ export function BillsPage() {
             </p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <Link
-              className="text-sm underline underline-offset-4"
-              to="/finance/categories"
-              state={{ returnTo: location.pathname + location.search }}
-            >
-              Manage categories
-            </Link>
             <SheetTrigger asChild>
               <Button onClick={() => setEditor("new")}>
                 <Plus aria-hidden />
@@ -64,7 +55,7 @@ export function BillsPage() {
         {bills.length === 0 && (
           <section
             aria-label="No bills yet"
-            className="flex flex-col items-center gap-3 rounded-[1.25rem] border border-border bg-card px-6 py-14 text-center"
+            className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-14 text-center"
           >
             <CalendarClock className="size-8 text-emerald" aria-hidden />
             <h3 className="text-lg font-semibold">No bills yet</h3>
@@ -74,7 +65,7 @@ export function BillsPage() {
           </section>
         )}
         {paid.length > 0 && outstanding.length === 0 && (
-          <div role="status" className="flex items-start gap-3 rounded-[1.25rem] bg-emerald-tint p-4">
+          <div role="status" className="flex items-start gap-3 rounded-lg bg-emerald-tint p-4">
             <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald" aria-hidden />
             <div>
               <p className="text-sm font-medium">All bills paid for now</p>

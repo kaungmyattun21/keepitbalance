@@ -26,13 +26,13 @@ export function SegmentedControl<T extends string>({
       value={value}
       disabled={disabled}
       onValueChange={selectOption}
-      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-full bg-muted p-1"
+      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1.5"
     >
       {options.map((option) => (
         <ToggleGroupItem
           key={option.value}
           value={option.value}
-          className="h-9 rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:text-primary-foreground"
+          className="h-10 rounded-md text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-sm data-[state=on]:hover:text-foreground"
         >
           {option.label}
         </ToggleGroupItem>

@@ -10,7 +10,7 @@ type MonthSwitcherProps = {
 
 export function MonthSwitcher({ month, onMonthChange }: MonthSwitcherProps) {
   return (
-    <div className="flex w-full max-w-full min-w-0 items-center justify-between gap-1 rounded-full bg-muted p-1 sm:w-auto sm:justify-start">
+    <div className="flex w-full max-w-full min-w-0 items-center justify-between gap-1 rounded-lg bg-muted p-1.5 sm:w-auto sm:justify-start">
       <Button
         variant="ghost"
         size="icon-sm"

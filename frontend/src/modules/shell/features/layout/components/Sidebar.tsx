@@ -31,7 +31,7 @@ export function Sidebar({ navItems }: { navItems: NavItem[] }) {
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-full text-muted-foreground"
+          className="text-muted-foreground"
           onClick={toggleSidebar}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}

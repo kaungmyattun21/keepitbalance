@@ -60,7 +60,7 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
         </div>
       ) : (
         <div className="flex flex-1 flex-col gap-4">
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border/75 dark:divide-border">
             {upcoming.slice(0, SHOWN_COUNT).map(({ bill, daysUntilDue }) => (
               <li key={bill.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <CategoryIcon icon={bill.category.icon} categoryId={bill.category.id} />

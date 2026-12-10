@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
 import { DocumentTitle } from "@/shared/components/DocumentTitle";
 import { Sheet } from "@/shared/components/ui/sheet";
 import { useCategoryGroups } from "../../shared/hooks/use-category-groups.ts";
@@ -10,7 +9,6 @@ import { BudgetsEmptyState } from "./components/BudgetsEmptyState.tsx";
 import { ManageBudgetsDrawer } from "./components/ManageBudgetsDrawer.tsx";
 
 export function BudgetsPage() {
-  const location = useLocation();
   const { month, showMonth } = useMonthParam();
   const monthlyBudgets = useMonthlyBudgets(month);
   const expenseGroups = useCategoryGroups().filter((group) => group.type === "expense");
@@ -23,15 +21,6 @@ export function BudgetsPage() {
     <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
       <div className="w-full">
         <DocumentTitle title="Budgets" />
-        <div className="mb-4 flex justify-end">
-          <Link
-            className="text-sm underline underline-offset-4"
-            to="/finance/categories"
-            state={{ returnTo: location.pathname + location.search }}
-          >
-            Manage categories
-          </Link>
-        </div>
         {hasBudgets ? (
           <BudgetList monthlyBudgets={monthlyBudgets} onMonthChange={showMonth} />
         ) : (

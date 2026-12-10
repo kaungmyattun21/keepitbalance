@@ -60,7 +60,7 @@ export function BillList({
           : `${bills.length} ${bills.length === 1 ? "bill" : "bills"} · ${formatMoney(sumMoney(bills.map((bill) => bill.amount)))} due`
       }
     >
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-border/75 dark:divide-border">
         {bills.map((bill) => (
           <li key={bill.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">

@@ -75,7 +75,9 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               aria-describedby={form.formState.errors.amount ? "quick-transaction-amount-error" : undefined}
               className={cn(
                 "mt-1 block h-16 w-full min-w-0 rounded-xl bg-transparent px-2 text-center font-heading text-[clamp(1.75rem,9vw,3rem)] font-semibold tracking-[-0.025em] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                income ? "text-income placeholder:text-income/40" : "text-expense placeholder:text-expense/40",
+                income
+                  ? "text-income placeholder:text-income/40"
+                  : "text-expense placeholder:text-expense/40",
               )}
             />
             <FieldError id="quick-transaction-amount-error" errors={[form.formState.errors.amount]} />
@@ -86,7 +88,20 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               onTranscript={(text) => {
                 if (applyVoiceEntry(text).note) setNoteOpen(true);
               }}
-            />
+            >
+              {!noteOpen && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="text-muted-foreground"
+                  onClick={() => setNoteOpen(true)}
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                  Add note
+                </Button>
+              )}
+            </VoiceEntryButton>
             <TransactionReceiptField
               receiptId={receiptId}
               disabled={pending}
@@ -114,19 +129,8 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               </p>
             )}
             <TextField control={form.control} name="date" label="Date" type="date" />
-            {noteOpen ? (
+            {noteOpen && (
               <TextField control={form.control} name="note" label="Note" placeholder="What was it for?" />
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="justify-self-start text-muted-foreground"
-                onClick={() => setNoteOpen(true)}
-              >
-                <Plus className="size-3.5" aria-hidden />
-                Add note
-              </Button>
             )}
           </div>
         </fieldset>

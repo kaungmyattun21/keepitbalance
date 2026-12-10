@@ -13,7 +13,7 @@ export function FinanceShortcuts({ month }: { month: string }) {
           <li key={to} className="min-w-0">
             <Link
               to={to}
-              className="flex min-h-24 flex-col items-center justify-center gap-2.5 rounded-[1.25rem] border border-border bg-card px-2 py-3 text-caption transition-[background-color,transform] outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] active:bg-muted"
+              className="flex min-h-24 flex-col items-center justify-center gap-2.5 rounded-lg border border-border bg-card px-2 py-3 text-caption transition-[background-color,transform] outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] active:bg-muted"
             >
               <span className="grid size-9 place-items-center rounded-full bg-emerald-tint text-emerald">
                 <Icon className="size-4" strokeWidth={1.75} aria-hidden />
