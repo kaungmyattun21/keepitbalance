@@ -17,7 +17,6 @@ export function toTransactionResponse(row: TransactionRow): Transaction {
       icon: row.category.icon,
       type: toApiType[row.category.type],
     },
-    shoppingListId: row.shoppingListId,
     receipt: row.receipt ? { id: row.receipt.id, imageUrl: `/receipts/${row.receipt.id}/image` } : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

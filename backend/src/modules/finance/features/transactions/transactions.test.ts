@@ -48,7 +48,6 @@ describe("POST /api/v1/transactions", () => {
         name: "Groceries",
         type: "expense",
       },
-      shoppingListId: null,
       receipt: null,
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
@@ -232,30 +231,6 @@ describe("GET /api/v1/transactions", () => {
   });
 });
 
-async function addShoppingTransaction(): Promise<{ id: string; categoryId: string }> {
-  const user = await prisma.user.findUniqueOrThrow({ where: { email: testUser.email } });
-  const groceries = await categoryOf(testUser.email, "EXPENSE", "Groceries");
-  const shoppingList = await prisma.shoppingList.create({
-    data: {
-      userId: user.id,
-      weekStart: new Date("2026-09-21T00:00:00Z"),
-      status: "COMPLETED",
-      completedAt: new Date(),
-    },
-  });
-  return prisma.transaction.create({
-    data: {
-      userId: user.id,
-      categoryId: groceries.id,
-      type: "EXPENSE",
-      amount: "64.20",
-      date: new Date("2026-09-27T00:00:00Z"),
-      shoppingListId: shoppingList.id,
-    },
-    select: { id: true, categoryId: true },
-  });
-}
-
 const unknownId = "123e4567-e89b-12d3-a456-426614174000";
 
 describe("PUT /api/v1/transactions/:id", () => {
@@ -327,24 +302,6 @@ describe("PUT /api/v1/transactions/:id", () => {
     expect(response.body.error.code).toBe("CATEGORY_TYPE_MISMATCH");
   });
 
-  it("lets a shopping expense change its amount, date and note, but not its category", async () => {
-    const shopping = await addShoppingTransaction();
-    const transport = await categoryOf(testUser.email, "EXPENSE", "Transport");
-    const sameCategory = { type: "expense", categoryId: shopping.categoryId };
-
-    const edited = await agent
-      .put(`/api/v1/transactions/${shopping.id}`)
-      .send({ ...sameCategory, amount: "70", date: "2026-09-28", note: "Corrected total" });
-    const recategorised = await agent
-      .put(`/api/v1/transactions/${shopping.id}`)
-      .send({ ...sameCategory, categoryId: transport.id, amount: "70", date: "2026-09-28" });
-
-    expect(edited.status).toBe(200);
-    expect(edited.body).toMatchObject({ amount: "70.00", date: "2026-09-28", note: "Corrected total" });
-    expect(recategorised.status).toBe(409);
-    expect(recategorised.body.error.code).toBe("TRANSACTION_FROM_SHOPPING");
-  });
-
   it("requires a session", async () => {
     const original = await addTransaction(agent, { date: "2026-09-10" });
 
@@ -381,16 +338,6 @@ describe("DELETE /api/v1/transactions/:id", () => {
   it("returns 404 for an unknown id and 400 for a malformed one", async () => {
     expect((await agent.delete(`/api/v1/transactions/${unknownId}`)).status).toBe(404);
     expect((await agent.delete("/api/v1/transactions/abc")).status).toBe(400);
-  });
-
-  it("refuses to delete a shopping expense", async () => {
-    const shopping = await addShoppingTransaction();
-
-    const response = await agent.delete(`/api/v1/transactions/${shopping.id}`);
-
-    expect(response.status).toBe(409);
-    expect(response.body.error.code).toBe("TRANSACTION_FROM_SHOPPING");
-    expect(await prisma.transaction.count()).toBe(1);
   });
 
   it("requires a session", async () => {

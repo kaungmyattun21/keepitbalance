@@ -87,7 +87,6 @@ function transactionFixture(overrides: Partial<Transaction> = {}): Transaction {
     date: `${thisMonth}-05`,
     note: "Weekly shop",
     category: groceries,
-    shoppingListId: null,
     receipt: null,
     createdAt: "2026-10-05T08:00:00.000Z",
     updatedAt: "2026-10-05T08:00:00.000Z",
@@ -222,7 +221,6 @@ describe("add transaction form", () => {
         ...body,
         note: body.note ?? null,
         category: groceries,
-        shoppingListId: null,
         receipt: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -372,18 +370,6 @@ describe("transaction list", () => {
     expect(await screen.findByText("Transaction deleted.")).toBeTruthy();
     expect(await screen.findByText(`No transactions in ${formatMonth(thisMonth)} yet.`)).toBeTruthy();
     expect(server.calls("DELETE /api/v1/transactions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")).toHaveLength(1);
-  });
-
-  it("keeps a shopping expense's category locked and offers no delete", async () => {
-    storedTransactions = [transactionFixture({ shoppingListId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" })];
-    renderFinance();
-
-    await userEvent.click(await screen.findByRole("button", { name: /^Edit Groceries/ }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Edit transaction" }));
-
-    expect((dialog.getByLabelText("Category") as HTMLButtonElement).disabled).toBe(true);
-    expect(dialog.getByText("Shopping expenses keep their type and category.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Delete Groceries/ })).toBeNull();
   });
 });
 

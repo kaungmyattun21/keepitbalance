@@ -52,7 +52,6 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
   const [formError, setFormError] = useState<string | null>(null);
   const [receiptUploading, setReceiptUploading] = useState(false);
   const isEditing = transaction !== undefined;
-  const isShoppingExpense = Boolean(transaction?.shoppingListId);
 
   const form = useForm<CreateTransactionInput, unknown, CreateTransactionValues>({
     resolver: zodResolver(createTransactionSchema),
@@ -179,7 +178,6 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
     form,
     formError,
     isEditing,
-    isShoppingExpense,
     selectedType,
     categoryOptions,
     changeType: (nextType: TransactionType) => changeType(nextType),

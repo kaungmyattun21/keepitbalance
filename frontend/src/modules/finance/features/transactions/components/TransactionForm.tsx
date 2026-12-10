@@ -21,7 +21,6 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
     form,
     formError,
     isEditing,
-    isShoppingExpense,
     selectedType,
     categoryOptions,
     changeType,
@@ -43,7 +42,7 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
         <FormAlert message={formError} />
 
         <FieldGroup>
-          <TransactionTypeField value={selectedType} onChange={changeType} disabled={isShoppingExpense} />
+          <TransactionTypeField value={selectedType} onChange={changeType} />
           {!isEditing && (
             <VoiceEntryButton disabled={isSubmitting} onTranscript={(text) => applyVoiceEntry(text)} />
           )}
@@ -74,8 +73,6 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
             label="Category"
             placeholder="Choose a category"
             options={categoryOptions}
-            disabled={isShoppingExpense}
-            description={isShoppingExpense ? "Shopping expenses keep their type and category." : undefined}
           />
 
           <TextareaField

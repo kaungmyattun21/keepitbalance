@@ -7,7 +7,6 @@ const transactionSelect = {
   amount: true,
   date: true,
   note: true,
-  shoppingListId: true,
   receipt: { select: { id: true } },
   createdAt: true,
   updatedAt: true,
@@ -103,7 +102,6 @@ export function findTransaction(id: string, userId: string, tx: Prisma.Transacti
       id: true,
       type: true,
       categoryId: true,
-      shoppingListId: true,
       receipt: { select: { id: true } },
     },
   });

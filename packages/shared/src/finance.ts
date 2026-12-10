@@ -180,7 +180,6 @@ export type Transaction = {
   date: string;
   note: string | null;
   category: Category;
-  shoppingListId: string | null;
   receipt: { id: string; imageUrl: string } | null;
   createdAt: string;
   updatedAt: string;

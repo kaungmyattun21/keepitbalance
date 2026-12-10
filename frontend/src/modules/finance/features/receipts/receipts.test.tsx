@@ -31,7 +31,6 @@ function transactionFixture(overrides: Partial<Transaction> = {}): Transaction {
     date: "2026-11-09",
     category,
     note: "Fresh Market",
-    shoppingListId: null,
     receipt: null,
     createdAt: "2026-11-09T00:00:00.000Z",
     updatedAt: "2026-11-09T00:00:00.000Z",

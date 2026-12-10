@@ -103,7 +103,7 @@ beforeEach(() => {
   server.on("POST /api/v1/transactions", async (request) => {
     const body = await request.json();
     const category = categories.find((option) => option.id === body.categoryId)!;
-    return json(201, { ...body, id: "t1", category, receipt: null, shoppingListId: null });
+    return json(201, { ...body, id: "t1", category, receipt: null });
   });
 });
 afterEach(() => {
@@ -204,7 +204,6 @@ describe("voice entry in the transaction form", () => {
       date: "2026-11-20",
       note: null,
       category: eatingOut,
-      shoppingListId: null,
       receipt: null,
       createdAt: "2026-11-20T00:00:00.000Z",
       updatedAt: "2026-11-20T00:00:00.000Z",

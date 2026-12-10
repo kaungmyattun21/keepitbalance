@@ -85,9 +85,7 @@ describe("app shell", () => {
     server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
     await userEvent.click(nav.getByRole("link", { name: "Bills" }));
 
-    expect(
-      await screen.findByRole("heading", { name: "Recurring bills" }, { timeout: 3000 }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Recurring bills" }, { timeout: 3000 })).toBeTruthy();
     expect(nav.getByRole("link", { name: "Bills" }).getAttribute("aria-current")).toBe("page");
     expect(nav.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
   });
@@ -200,7 +198,6 @@ describe("quick transaction log", () => {
       id: "transaction-1",
       ...values,
       category: categories.find((category) => category.id === values.categoryId),
-      shoppingListId: null,
       receipt: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
