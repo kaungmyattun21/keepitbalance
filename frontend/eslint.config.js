@@ -8,14 +8,11 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 // Module boundaries: allowed dependencies go through the target module's index.ts; all others are errors.
-const MODULES = ["shell", "dashboard", "auth", "finance", "groceries", "health"];
+const MODULES = ["shell", "auth", "finance"];
 const ALLOWED_DEPENDENCIES = {
   shell: [],
-  dashboard: ["auth", "finance", "groceries", "health"],
   auth: [],
   finance: ["auth"],
-  groceries: ["auth", "finance"],
-  health: ["auth", "groceries"],
 };
 
 const moduleZones = MODULES.flatMap((target) =>

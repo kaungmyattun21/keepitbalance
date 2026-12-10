@@ -2,24 +2,22 @@
 
 [![CI](https://github.com/kaungmyattun21/keepitbalance/actions/workflows/ci.yml/badge.svg)](https://github.com/kaungmyattun21/keepitbalance/actions/workflows/ci.yml)
 
-> A personal dashboard for keeping money, meals and health in balance: track income and spending,
-> plan meals and groceries, and log daily water and calories, in one place.
+> A personal finance app for keeping your money in balance: log income and spending in seconds,
+> see where it went each month, stay within your budgets and never miss a recurring bill.
 
-<!-- Screenshots: login and dashboard, light and dark, at desktop and phone width. -->
+<!-- Screenshots: login and finance overview, light and dark, at desktop and phone width. -->
 
 **Live demo:** _not deployed yet_
 
 ## Status
 
-**Finance and groceries are available locally.** Health and deployment are still planned.
+**Finance is available locally.** Deployment is still planned. Groceries & Meals and the planned
+Health module were removed to focus on finance.
 
 | Milestone | Scope | Status |
 |---|---|---|
 | 1. Setup + Auth | Project structure, CI, accounts | ✅ Done (real email delivery and Google sign-in still to be configured) |
-| 2. Finance | Transactions, grouped budgets, recurring bills, quick logging and monthly summary | Built |
-| 3. Groceries & Meals | Ingredients, recipes, pantry, weekly meal plans and shopping generation | Built |
-| 4. Shopping → Finance | Finishing a shopping trip records the expense and updates pantry stock | Built |
-| 5. Health | Water and calorie goals, daily progress | Planned |
+| 2. Finance | Transactions, grouped budgets, recurring bills, quick logging, receipts, voice entry and monthly summary | Built |
 
 ## Features
 
@@ -31,27 +29,16 @@
 - Every page you open while logged out sends you to login and back again afterwards
 
 - Income and expense tracking, category groups, budgets, recurring bills and a quick-log keypad
-- Recipes with reusable ingredients, servings, instructions, calories per serving and an optional photo
-- Private recipe photos stored in PostgreSQL (JPEG, PNG or WebP, up to 2 MB), with preview, replacement and removal
-- Meal planning with a weekly overview or a custom start/end date range of up to 31 days; mark meals eaten or planned
-- Shopping previews use the selected dates, scale recipe quantities, subtract pantry and list coverage, and add only missing quantities
-- Generation preserves checked/priced items and flags excess quantities for review; stale previews must be refreshed
-- Finishing shopping updates pantry stock and records one expense against the selected category budget
 - Receipt uploads run local English/Thai OCR in a durable background job, with editable review before creating an expense
 - Voice entry in the transaction forms: say "coffee 85 yesterday" to fill amount, date, note and type. It uses the
   browser's speech recognition (English, hidden where unsupported), suggests the category last used for the same note,
   and never overwrites fields you typed yourself
 
-Marking a meal eaten records its status and calories. Pantry consumption is recorded separately with **Adjust stock**.
-
-**Planned**
-- Daily water and calorie goals with progress
-
 ## Tech Stack
 
 | Layer    | Choice | Why (one line) |
 |----------|--------|----------------|
-| Frontend | Vite, React 19, React Router, TanStack Query, Zustand, React Hook Form + Zod, shadcn/ui + Tailwind | Login-gated dashboard: an SPA is the simplest fit |
+| Frontend | Vite, React 19, React Router, TanStack Query, Zustand, React Hook Form + Zod, shadcn/ui + Tailwind | Login-gated app: an SPA is the simplest fit |
 | Backend  | Express 5, TypeScript, Zod, Better Auth | Separate API with a clear routes → controller → service → repository split |
 | Database | PostgreSQL + Prisma | Relational data and all-or-nothing transactions |
 | Background jobs | pg-boss + separate Node worker | Durable receipt processing using the existing PostgreSQL database |
@@ -79,15 +66,13 @@ frontend/src/                       backend/src/
 ├── app/       wiring only          ├── app.ts, server.ts   wiring, startup
 ├── modules/                        ├── modules/
 │   ├── shell      layout, theme    │   ├── auth        Better Auth, /me
-│   ├── auth       pages, guards    │   ├── finance     transactions, budgets, bills
-│   ├── dashboard                   │   └── groceries   recipes, plans, pantry, shopping
-│   ├── finance                     └── shared/         config, db, errors, middleware
-│   └── groceries
+│   ├── auth       pages, guards    │   └── finance     transactions, budgets, bills, receipts
+│   └── finance                     └── shared/         config, db, errors, middleware
 └── shared/    ui, api client       packages/shared/    rules and types used by both apps
 ```
 
 - **Feature folders:** code lives in `modules/<module>/features/<feature>/` in both apps.
-- **One-way module dependencies** (Groceries → Finance → Auth, never the reverse), checked by ESLint
+- **One-way module dependencies** (Finance → Auth, never the reverse), checked by ESLint
   (`import-x/no-restricted-paths`); other modules import a module only through its `index.ts`.
 - **Backend layers:** routes → controller → service → repository; every query is scoped to the logged-in user.
 - **Data before render:** React Router loaders fill the TanStack Query cache, so a page's code and data
@@ -201,7 +186,7 @@ triggers a warning. These are heuristics requiring human review, not verified do
 Use **Scan again** on an unconfirmed draft to apply recognition improvements to an existing
 upload; this preserves duplicate-file identity and rejects stale worker results. Confirmed receipts
 cannot be reprocessed. Apply new suggestions explicitly with **Use scanned details**.
-Line items, pantry updates, and matching different photographs of the same receipt are future work. Exact-file deduplication
+Line items and matching different photographs of the same receipt are future work. Exact-file deduplication
 uses SHA-256 and only reuses the current user's receipt. Images are stored privately in PostgreSQL
 for this first version; moving them to object storage can be a separate change.
 
@@ -216,8 +201,7 @@ for this first version; moving them to object storage can be a separate change.
 ### API request limits and reverse proxies
 
 JSON API bodies and all authentication bodies are limited to 100 KiB, including streamed/chunked
-requests. Recipe endpoints allow up to 3 MiB to accommodate base64-encoded photos; each decoded
-photo is limited to 2 MiB. Receipt endpoints allow 7 MiB JSON bodies for images limited to 5 MiB
+requests. Receipt endpoints allow 7 MiB JSON bodies for images limited to 5 MiB
 and 20 megapixels. Larger bodies return `413`; compressed request bodies are unsupported
 and return `415`.
 
