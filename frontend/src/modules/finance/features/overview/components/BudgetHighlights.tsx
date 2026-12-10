@@ -1,6 +1,6 @@
 import { categoryChartColor } from "../../../shared/category-chart-colors";
 import type { Budget, MonthlyBudgets } from "@keepitbalance/shared/finance";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import { SectionCard } from "@/shared/components/SectionCard";
 import { formatMoney } from "@/shared/lib/format";
@@ -8,12 +8,19 @@ import { Button } from "@/shared/components/ui/button";
 import { BudgetProgressItem } from "../../../shared/components/BudgetProgressItem.tsx";
 
 const HIGHLIGHT_COUNT = 3;
+const ATTENTION_SHARE = 0.85;
 
 function shareUsed(spent: string, amount: string): number {
   return Number(spent) / Number(amount);
 }
 
-export function BudgetHighlights({ monthlyBudgets }: { monthlyBudgets: MonthlyBudgets }) {
+export function BudgetHighlights({
+  monthlyBudgets,
+  className,
+}: {
+  monthlyBudgets: MonthlyBudgets;
+  className?: string;
+}) {
   const used =
     Number(monthlyBudgets.totalBudget) > 0
       ? Math.round((Number(monthlyBudgets.totalSpent) / Number(monthlyBudgets.totalBudget)) * 100)
@@ -31,7 +38,8 @@ export function BudgetHighlights({ monthlyBudgets }: { monthlyBudgets: MonthlyBu
     segments.push({ budget, length, offset });
     offset += length;
   }
-  const mostUsed = [...budgets]
+  const needsAttention = budgets
+    .filter((budget) => shareUsed(budget.spent, budget.amount) >= ATTENTION_SHARE)
     .sort((left, right) => shareUsed(right.spent, right.amount) - shareUsed(left.spent, left.amount))
     .slice(0, HIGHLIGHT_COUNT);
 
@@ -39,8 +47,9 @@ export function BudgetHighlights({ monthlyBudgets }: { monthlyBudgets: MonthlyBu
     <SectionCard
       title="Budgets"
       compactHeader
+      className={className}
       action={
-        mostUsed.length > 0 && (
+        budgets.length > 0 && (
           <Button asChild variant="ghost" size="sm">
             <Link to={budgetsLink}>
               All budgets
@@ -50,7 +59,7 @@ export function BudgetHighlights({ monthlyBudgets }: { monthlyBudgets: MonthlyBu
         )
       }
     >
-      {mostUsed.length === 0 ? (
+      {budgets.length === 0 ? (
         <div className="flex min-h-52 flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
           <p className="text-sm text-muted-foreground">No budgets yet.</p>
           <Button asChild variant="outline" size="sm">
@@ -94,12 +103,21 @@ export function BudgetHighlights({ monthlyBudgets }: { monthlyBudgets: MonthlyBu
               </p>
             </div>
           </div>
-          <p className="mb-4 text-xs font-medium text-muted-foreground">Most used categories</p>
-          <ul className="flex flex-col gap-5">
-            {mostUsed.map((budget) => (
-              <BudgetProgressItem key={budget.id} budget={budget} />
-            ))}
-          </ul>
+          {needsAttention.length === 0 ? (
+            <p className="flex items-center gap-2 rounded-xl bg-emerald-tint px-4 py-3 text-body text-emerald">
+              <CircleCheck className="size-4 shrink-0" aria-hidden />
+              All budgets on track
+            </p>
+          ) : (
+            <>
+              <p className="mb-4 text-xs font-medium text-muted-foreground">Needs attention</p>
+              <ul className="flex flex-col gap-5">
+                {needsAttention.map((budget) => (
+                  <BudgetProgressItem key={budget.id} budget={budget} />
+                ))}
+              </ul>
+            </>
+          )}
         </>
       )}
     </SectionCard>

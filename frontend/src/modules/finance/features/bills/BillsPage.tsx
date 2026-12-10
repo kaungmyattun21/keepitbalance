@@ -15,7 +15,7 @@ import {
   SheetTrigger,
 } from "@/shared/components/ui/sheet";
 import { useCategoryGroups } from "../../shared/hooks/use-category-groups.ts";
-import { useBills } from "./hooks/use-bills.ts";
+import { useBills } from "../../shared/hooks/use-bills.ts";
 import { BillForm } from "./components/BillForm.tsx";
 import { BillList } from "./components/BillList.tsx";
 import { PayBillDialog } from "./components/PayBillDialog.tsx";

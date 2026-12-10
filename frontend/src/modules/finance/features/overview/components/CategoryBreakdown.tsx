@@ -1,7 +1,7 @@
 import { categoryChartColor } from "../../../shared/category-chart-colors";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import type { CategoryTotal } from "@keepitbalance/shared/finance";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { SectionCard } from "@/shared/components/SectionCard";
 import { formatMoney } from "@/shared/lib/format";
 
@@ -10,7 +10,6 @@ type CategoryBreakdownProps = {
   emptyMessage: string;
   categoryTotals: CategoryTotal[];
   grandTotal: string;
-  tone: "income" | "expense";
 };
 
 export function CategoryBreakdown({
@@ -18,25 +17,21 @@ export function CategoryBreakdown({
   emptyMessage,
   categoryTotals,
   grandTotal,
-  tone,
 }: CategoryBreakdownProps) {
   const total = Number(grandTotal);
   const categories = [...categoryTotals].sort((a, b) => Number(b.total) - Number(a.total));
-  const Icon = tone === "income" ? ArrowDownLeft : ArrowUpRight;
   return (
     <SectionCard title={title} compactHeader>
       {categories.length === 0 ? (
         <div className="flex min-h-52 flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
           <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
-            <Icon className="size-4" aria-hidden />
+            <ArrowUpRight className="size-4" aria-hidden />
           </span>
           <p className="text-sm text-muted-foreground">{emptyMessage}</p>
         </div>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
-            {tone === "income" ? "Total received" : "Total spent"}
-          </p>
+          <p className="text-xs text-muted-foreground">Total spent</p>
           <p className="mt-1 text-2xl font-medium tracking-tight wrap-anywhere tabular-nums">
             {formatMoney(grandTotal)}
           </p>

@@ -1,8 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Plus } from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
 import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
-import { mascotStateFor } from "../../../shared/mascot-state.ts";
 import {
   Sheet,
   SheetContent,
@@ -18,23 +16,25 @@ export function QuickTransactionEntry() {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <div className="flex flex-col items-center gap-0.5">
-        <SheetTrigger asChild>
-          <Button size="icon" className="size-12 rounded-full" aria-label="Log transaction">
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          aria-label="Log transaction"
+          className="group flex flex-col items-center gap-1 rounded-xl px-1 text-caption font-semibold text-foreground outline-none"
+        >
+          <span className="-mt-4 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-card transition-transform group-focus-visible:ring-ring group-active:scale-95">
             <Plus className="size-6" aria-hidden />
-          </Button>
-        </SheetTrigger>
-        <span className="text-caption text-foreground" aria-hidden>
-          Log
-        </span>
-      </div>
+          </span>
+          <span aria-hidden>Log</span>
+        </button>
+      </SheetTrigger>
       <SheetContent className="sm:max-w-md">
         <SheetHeader className="flex-row items-center justify-between gap-3 p-5 pr-18 sm:pr-14">
           <div className="flex min-w-0 flex-col gap-2">
             <SheetTitle>Log transaction</SheetTitle>
             <SheetDescription>A quick entry, right where you are.</SheetDescription>
           </div>
-          <DiamondMascot state={mascotStateFor(null, true)} className="size-14" />
+          <DiamondMascot state="logging" className="size-14" />
         </SheetHeader>
         {open && (
           <Suspense

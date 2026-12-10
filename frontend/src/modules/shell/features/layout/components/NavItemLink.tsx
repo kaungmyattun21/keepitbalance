@@ -12,8 +12,7 @@ type NavItemLinkProps = {
 const layoutClasses: Record<NavItemVariant, string> = {
   sidebar: "h-11 gap-3 rounded-full px-4 text-sm",
   compact: "size-11 justify-center rounded-full",
-  bottom:
-    "min-h-16 min-w-0 flex-1 flex-col justify-center gap-1 rounded-xl px-1 py-1 text-caption",
+  bottom: "min-w-0 flex-1 flex-col justify-center gap-1 rounded-xl px-0.5 text-caption",
 };
 
 const activeClasses: Record<NavItemVariant, string> = {
@@ -41,7 +40,7 @@ export function NavItemLink({ item, variant }: NavItemLinkProps) {
       <span
         className={cn(
           "flex items-center justify-center",
-          variant === "bottom" && "h-8 w-12 rounded-full transition-colors",
+          variant === "bottom" && "h-8 w-14 rounded-full transition-colors",
           variant === "bottom" && isActive && "bg-sidebar-primary text-sidebar-primary-foreground",
         )}
       >

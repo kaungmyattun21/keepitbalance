@@ -13,6 +13,8 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-subtle: var(--brand-subtle);
+  --color-income: var(--income);
+  --color-income-subtle: var(--income-subtle);
   --color-expense: var(--expense);
   --color-expense-subtle: var(--expense-subtle);
   --color-emerald: var(--emerald);
@@ -59,16 +61,10 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-float: float 3.6s ease-in-out infinite;
   @keyframes rise {
     from {
       opacity: 0;
       transform: translateY(8px);
-    }
-  }
-  @keyframes float {
-    50% {
-      transform: translateY(-4px);
     }
   }
   --radius-sm: calc(var(--radius) * 0.67);
@@ -84,7 +80,7 @@
 :root {
   color-scheme: light;
   --app-mobile-header-height: calc(3.5rem + env(safe-area-inset-top, 0px));
-  --app-bottom-nav-height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  --app-bottom-nav-height: calc(4rem + env(safe-area-inset-bottom, 0px));
   --background: #f6f7f5;
   --foreground: #141d19;
   --card: #ffffff;
@@ -106,8 +102,10 @@
   --brand: #166e54;
   --brand-foreground: #ffffff;
   --brand-subtle: #e4f2ec;
-  --expense: #a44b5a;
-  --expense-subtle: #f8eaef;
+  --income: #057a52;
+  --income-subtle: #dcf5e8;
+  --expense: #d6293e;
+  --expense-subtle: #fdebee;
   --emerald: #166e54;
   --emerald-tint: #e4f2ec;
   --sapphire: #2c547e;
@@ -142,6 +140,16 @@
   --mascot-mint: #85c4b6;
   --mascot-notepad: #5470b4;
   --mascot-notepad-edge: #354a7d;
+  --mascot-table-bottom: #d4eee5;
+  --mascot-glow: rgb(156 202 192 / 0.28);
+  --mascot-highlight: 0.42;
+  --mascot-coin: #f3ca7a;
+  --mascot-coin-rim: #c28f3c;
+  --mascot-wallet: #d9b69f;
+  --mascot-wallet-flap: #c7a089;
+  --mascot-wallet-inner: #6a4b40;
+  --mascot-wallet-edge: #734f43;
+  --mascot-puff: #9aa9a3;
   --sidebar: #f6f7f5;
   --sidebar-foreground: #141d19;
   --sidebar-primary: var(--primary);
@@ -175,8 +183,10 @@
   --brand: #3eb489;
   --brand-foreground: #0f1412;
   --brand-subtle: #132b22;
-  --expense: #dc7e8e;
-  --expense-subtle: #2e1b20;
+  --income: #34d399;
+  --income-subtle: #0f2e22;
+  --expense: #ff7285;
+  --expense-subtle: #3a1820;
   --emerald: #3eb489;
   --emerald-tint: #132b22;
   --sapphire: #6a98cc;
@@ -205,6 +215,16 @@
   --mascot-mint: #9ae3cd;
   --mascot-notepad: #6b8ad1;
   --mascot-notepad-edge: #b7cbef;
+  --mascot-table-bottom: #b8e5d8;
+  --mascot-glow: rgb(130 214 188 / 0.24);
+  --mascot-highlight: 0.22;
+  --mascot-coin: #f0c778;
+  --mascot-coin-rim: #c89844;
+  --mascot-wallet: #cfa992;
+  --mascot-wallet-flap: #b99078;
+  --mascot-wallet-inner: #4e362e;
+  --mascot-wallet-edge: #e8cbb8;
+  --mascot-puff: #c9d6d0;
   --sidebar: #0f1412;
   --sidebar-foreground: #f1f4f1;
   --sidebar-accent: #202925;
@@ -314,6 +334,213 @@
 @supports (scrollbar-gutter: stable) {
   html body[data-scroll-locked] {
     margin-right: 0 !important;
+  }
+}
+
+.mascot {
+  --mascot-breath: 3.2s;
+  --mascot-lift: -1.9px;
+  --mascot-shadow-scale: 0.95;
+  --mascot-shadow-from: 0.8;
+  --mascot-shadow-to: 0.65;
+  --mascot-eye-open: 1;
+}
+.mascot[data-pose="idle"],
+.mascot[data-pose="steady"] {
+  --mascot-lift: -5.5px;
+  --mascot-shadow-scale: 0.88;
+  --mascot-shadow-from: 0.75;
+  --mascot-shadow-to: 0.5;
+}
+.mascot[data-pose="near-limit"] {
+  --mascot-breath: 5s;
+  --mascot-lift: -1.1px;
+  --mascot-eye-open: 0.92;
+}
+.mascot * {
+  transform-box: view-box;
+}
+.mascot .m-body {
+  transform-origin: 64px 64px;
+  animation: mascot-breathe var(--mascot-breath) ease-in-out infinite;
+  transition: rotate 0.45s ease-out;
+}
+.mascot[data-pose="steady"] .m-body {
+  rotate: -3.5deg;
+}
+.mascot[data-pose="under-budget"] .m-body {
+  animation:
+    mascot-breathe var(--mascot-breath) ease-in-out infinite,
+    mascot-rock 4.4s ease-in-out infinite;
+}
+.mascot .m-shadow {
+  transform-origin: 64px 115px;
+  opacity: var(--mascot-shadow-from);
+  animation: mascot-shadow var(--mascot-breath) ease-in-out infinite;
+}
+.mascot .m-eye {
+  scale: 1 var(--mascot-eye-open);
+  animation: mascot-blink 4s infinite;
+}
+.mascot .m-eye-left {
+  transform-origin: 51.5px 54px;
+}
+.mascot .m-eye-right {
+  transform-origin: 76.5px 54px;
+}
+.mascot .m-coin-a {
+  transform-origin: 24px 23px;
+  animation: mascot-coin-a 2.8s ease-in-out infinite;
+}
+.mascot .m-coin-b {
+  transform-origin: 108px 80px;
+  animation: mascot-coin-b 3.1s 0.4s ease-in-out infinite;
+}
+.mascot .m-twinkle {
+  transform-origin: 103px 27px;
+  animation: mascot-twinkle 2.2s ease-in-out infinite;
+}
+.mascot .m-twinkle-soft {
+  transform-origin: 15px 68px;
+  animation: mascot-twinkle-soft 2.5s 0.5s ease-in-out infinite;
+}
+.mascot .m-twinkle-idle {
+  transform-origin: 101px 28px;
+  animation: mascot-twinkle-idle 2.8s ease-in-out infinite;
+}
+.mascot .m-hop {
+  animation: mascot-hop 1.6s ease-in-out infinite;
+}
+.mascot .m-cheer {
+  transform-origin: 64px 50px;
+  animation: mascot-cheer 2.2s ease-in-out infinite;
+}
+.mascot .m-jot {
+  transform-origin: 92px 62px;
+  animation: mascot-jot 1.8s ease-in-out infinite;
+}
+.mascot .m-bob {
+  animation: mascot-bob var(--mascot-breath) ease-in-out infinite;
+}
+.mascot .m-puff {
+  animation: mascot-puff 3.4s ease-in-out infinite;
+}
+@keyframes mascot-breathe {
+  50% {
+    translate: 0 var(--mascot-lift);
+    scale: 1.016;
+  }
+}
+@keyframes mascot-rock {
+  0%,
+  100% {
+    rotate: -1.6deg;
+  }
+  50% {
+    rotate: 1.6deg;
+  }
+}
+@keyframes mascot-shadow {
+  50% {
+    scale: var(--mascot-shadow-scale) 1;
+    opacity: var(--mascot-shadow-to);
+  }
+}
+@keyframes mascot-blink {
+  96.25%,
+  100% {
+    scale: 1 var(--mascot-eye-open);
+  }
+  97%,
+  99% {
+    scale: 1 0.14;
+  }
+}
+@keyframes mascot-coin-a {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(4deg);
+  }
+}
+@keyframes mascot-coin-b {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: translateY(-3.5px) rotate(-5deg);
+  }
+}
+@keyframes mascot-twinkle {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+@keyframes mascot-twinkle-soft {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+}
+@keyframes mascot-twinkle-idle {
+  0%,
+  100% {
+    transform: scale(0.88);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+@keyframes mascot-hop {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes mascot-cheer {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes mascot-jot {
+  33% {
+    transform: translateX(-1px) rotate(-5deg);
+  }
+  66% {
+    transform: translateX(-0.5px) rotate(2deg);
+  }
+}
+@keyframes mascot-bob {
+  50% {
+    transform: translateY(-0.8px);
+  }
+}
+@keyframes mascot-puff {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(-2.5px);
+    opacity: 0.95;
   }
 }
 

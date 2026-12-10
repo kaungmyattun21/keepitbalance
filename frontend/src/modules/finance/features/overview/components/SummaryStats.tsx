@@ -7,81 +7,111 @@ import { formatMoney } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
 import { useRollingNumber } from "../../../shared/hooks/use-rolling-number.ts";
-import { mascotStateFor, type MascotState } from "../../../shared/mascot-state.ts";
-import { heroFigure } from "../hero-figure.ts";
+import { mascotMood, type MascotReason, type MascotState } from "../../../shared/mascot-state.ts";
+import {
+  dailyAllowance,
+  heroFigure,
+  monthElapsedShare,
+  type BudgetStatus,
+  type DailyAllowance,
+} from "../hero-figure.ts";
 
 const centsToAmount = (cents: number) => (Math.abs(cents) / 100).toFixed(2);
 
-function stateCaption(state: MascotState, remainingRatio: number | null, over: boolean): string {
-  if (remainingRatio === null) return "Set a budget to see how much is left each month.";
-  if (over) return "Over budget. Take it easy for the rest of the month.";
-  if (state === "under-budget") return "Plenty left. You are doing well this month.";
-  if (state === "near-limit") return "Less than 15% left. Take it easy for now.";
-  return "Steady so far. Keep an eye on spending.";
+const moodCaptions: Record<MascotReason, string> = {
+  "no-budget": "Set a budget to track what is left.",
+  "over-budget": "Over budget. Take it easy this month.",
+  "nearly-out": "Under 15% left. Go easy for now.",
+  "ahead-of-pace": "Spending faster than the month. Slow down a little.",
+  "slightly-ahead": "A little ahead of pace. Watch your spending.",
+  "on-pace": "On pace with the month. You are doing well.",
+};
+
+const barColors: Partial<Record<MascotState, string>> = {
+  "near-limit": "bg-expense",
+  steady: "bg-champagne",
+};
+
+function budgetLine(budget: BudgetStatus): string {
+  if (budget.remainingCents < 0) return `Over by ${formatMoney(centsToAmount(budget.remainingCents))}`;
+  return `${formatMoney(centsToAmount(budget.remainingCents))} left · ${Math.round(budget.remainingRatio * 100)}%`;
+}
+
+function allowanceLine({ cents, daysLeft }: DailyAllowance): string {
+  const amount = formatMoney(centsToAmount(cents));
+  return daysLeft === 1 ? `${amount} left to spend today` : `${amount} a day for the ${daysLeft} days left`;
 }
 
 export function SummaryStats({
   summary,
   monthlyBudgets,
+  today,
 }: {
   summary: TransactionSummary;
   monthlyBudgets: MonthlyBudgets;
+  today: string;
 }) {
-  const hero = heroFigure(summary, monthlyBudgets);
-  const rolling = useRollingNumber(hero.cents);
-  const over = hero.cents < 0 && hero.remainingRatio !== null;
-  const state = mascotStateFor(hero.remainingRatio);
-  const sign = hero.cents < 0 ? "−" : hero.remainingRatio === null && hero.cents > 0 ? "+" : "";
+  const { netCents, budget } = heroFigure(summary, monthlyBudgets);
+  const allowance = dailyAllowance(budget, summary.month, today);
+  const rolling = useRollingNumber(netCents);
+  const elapsedShare = monthElapsedShare(summary.month, today);
+  const { state, reason } = mascotMood(budget, elapsedShare);
+  const sign = netCents < 0 ? "−" : netCents > 0 ? "+" : "";
   const budgetsLink = `/finance/budgets?month=${summary.month}`;
 
   return (
     <section aria-label="Monthly balance" className="flex min-w-0 flex-1 flex-col gap-3">
-      <Card className="animate-rise gap-4 p-5 sm:p-6">
-        <div className="flex min-w-0 items-start justify-between gap-3">
+      <Card className="animate-rise gap-5 p-5 sm:p-6">
+        <div className="flex min-w-0 items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 text-body text-muted-foreground">
-              {hero.label}
-              <Link
-                to={budgetsLink}
-                className="rounded-full text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {hero.remainingRatio === null ? "Set budget" : "Edit budget"}
-              </Link>
-            </p>
-            <p className={cn("mt-1 text-hero wrap-anywhere", over && "text-expense")}>
+            <p className="text-body text-muted-foreground">Net this month</p>
+            <p className={cn("mt-1.5 text-hero wrap-anywhere", netCents < 0 && "text-expense")}>
               <span className="sr-only">
                 {sign}
-                {formatMoney(centsToAmount(hero.cents))}
+                {formatMoney(centsToAmount(netCents))}
               </span>
               <span aria-hidden>
                 {sign}
                 {formatMoney(centsToAmount(rolling))}
               </span>
             </p>
-            <p className="mt-1 text-body text-muted-foreground">
-              {hero.remainingRatio === null
-                ? hero.detail
-                : over
-                  ? `Over by ${formatMoney(centsToAmount(hero.cents))}`
-                  : `${Math.round(hero.remainingRatio * 100)}% ${hero.detail}`}
-            </p>
           </div>
-          <DiamondMascot state={state} />
+          <DiamondMascot state={state} className="size-20 sm:size-24" />
         </div>
-        {hero.remainingRatio !== null && (
-          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
-            <div
-              className={cn(
-                "h-full rounded-full transition-[width] duration-700 ease-out",
-                state === "near-limit" ? "bg-expense" : "bg-emerald",
-              )}
-              style={{ width: `${hero.spentShare * 100}%` }}
-            />
+        <div className="flex flex-col gap-2.5">
+          <div className="flex min-w-0 items-baseline justify-between gap-3 text-body">
+            <p className={cn("min-w-0", budget && budget.remainingCents < 0 ? "text-expense" : "text-muted-foreground")}>
+              {budget ? budgetLine(budget) : "No budget set"}
+            </p>
+            <Link
+              to={budgetsLink}
+              className="shrink-0 rounded-full text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {budget ? "Edit budget" : "Set budget"}
+            </Link>
           </div>
-        )}
-        <p className="text-body text-muted-foreground">
-          {stateCaption(state, hero.remainingRatio, over)}
-        </p>
+          {budget && (
+            <div aria-hidden className="relative">
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-[width] duration-700 ease-out",
+                    barColors[state] ?? "bg-emerald",
+                  )}
+                  style={{ width: `${budget.spentShare * 100}%` }}
+                />
+              </div>
+              {elapsedShare > 0 && elapsedShare < 1 && (
+                <span
+                  className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-foreground/70"
+                  style={{ left: `${elapsedShare * 100}%` }}
+                />
+              )}
+            </div>
+          )}
+          {allowance && <p className="text-body font-medium tabular-nums">{allowanceLine(allowance)}</p>}
+          <p className="text-body leading-relaxed text-muted-foreground">{moodCaptions[reason]}</p>
+        </div>
       </Card>
       <dl className="grid min-w-0 grid-cols-2 gap-3">
         {[
@@ -89,15 +119,15 @@ export function SummaryStats({
             label: "Income",
             amount: summary.totalIncome,
             icon: ArrowDownLeft,
-            color: "text-emerald",
-            tint: "bg-emerald-tint",
+            color: "text-income",
+            tint: "bg-income-subtle",
           },
           {
             label: "Expenses",
             amount: summary.totalExpense,
             icon: ArrowUpRight,
-            color: "text-foreground",
-            tint: "bg-muted",
+            color: "text-expense",
+            tint: "bg-expense-subtle",
           },
         ].map(({ label, amount, icon: Icon, color, tint }, index) => (
           <Card

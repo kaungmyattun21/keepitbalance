@@ -1,33 +1,47 @@
+import { daysInMonth } from "@keepitbalance/shared/dates";
 import type { MonthlyBudgets, TransactionSummary } from "@keepitbalance/shared/finance";
 
-export type HeroFigure = {
-  label: string;
-  cents: number;
-  remainingRatio: number | null;
+export type BudgetStatus = {
+  remainingCents: number;
+  remainingRatio: number;
   spentShare: number;
-  detail: string;
+};
+
+export type HeroFigure = {
+  netCents: number;
+  budget: BudgetStatus | null;
 };
 
 const toCents = (amount: string) => Math.round(Number(amount) * 100);
 
-// Budget left this month, or the month's net when there are no budgets.
 export function heroFigure(summary: TransactionSummary, budgets: MonthlyBudgets): HeroFigure {
+  const netCents = toCents(summary.net);
   const budgetCents = toCents(budgets.totalBudget);
-  if (budgetCents <= 0) {
-    return {
-      label: "Net this month",
-      cents: toCents(summary.net),
-      remainingRatio: null,
-      spentShare: 0,
-      detail: "Income minus expenses",
-    };
-  }
+  if (budgetCents <= 0) return { netCents, budget: null };
   const remainingCents = budgetCents - toCents(budgets.totalSpent);
+  const remainingRatio = remainingCents / budgetCents;
   return {
-    label: "Budget left this month",
-    cents: remainingCents,
-    remainingRatio: remainingCents / budgetCents,
-    spentShare: Math.min(Math.max(1 - remainingCents / budgetCents, 0), 1),
-    detail: "of the planned budget",
+    netCents,
+    budget: {
+      remainingCents,
+      remainingRatio,
+      spentShare: Math.min(Math.max(1 - remainingRatio, 0), 1),
+    },
   };
+}
+
+export type DailyAllowance = { cents: number; daysLeft: number };
+
+// Only the current month has days left to spread the remaining budget over.
+export function dailyAllowance(budget: BudgetStatus | null, month: string, today: string): DailyAllowance | null {
+  if (!budget || budget.remainingCents <= 0 || today.slice(0, 7) !== month) return null;
+  const daysLeft = daysInMonth(month) - Number(today.slice(8, 10)) + 1;
+  return { cents: Math.floor(budget.remainingCents / daysLeft), daysLeft };
+}
+
+export function monthElapsedShare(month: string, today: string): number {
+  const currentMonth = today.slice(0, 7);
+  if (month < currentMonth) return 1;
+  if (month > currentMonth) return 0;
+  return Number(today.slice(8, 10)) / daysInMonth(month);
 }

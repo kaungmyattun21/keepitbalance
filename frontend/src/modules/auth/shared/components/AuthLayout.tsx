@@ -4,12 +4,12 @@ import { MAIN_CONTENT_ID, SkipLink } from "@/shared/components/SkipLink";
 
 export function AuthLayout() {
   return (
-    <div className="relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-4 py-12">
+    <div className="relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-5 py-12">
       <SkipLink />
       <div className="flex w-full max-w-[27rem] flex-col items-center gap-8">
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-lg font-heading text-lg font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-2.5 rounded-lg font-heading text-lg font-semibold tracking-[-0.015em] outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <BrandMark className="size-9" />
           KeepItBalance

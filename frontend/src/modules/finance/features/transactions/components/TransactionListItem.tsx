@@ -32,7 +32,7 @@ export function TransactionListItem({ transaction, onEdit, onDelete, onView }: T
           aria-hidden
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-full",
-            isIncome ? "bg-emerald-tint text-emerald" : "bg-muted text-muted-foreground",
+            isIncome ? "bg-income-subtle text-income" : "bg-expense-subtle text-expense",
           )}
         >
           <TypeIcon className="size-4" />
@@ -58,7 +58,7 @@ export function TransactionListItem({ transaction, onEdit, onDelete, onView }: T
         {transaction.note && <p className="truncate text-caption text-muted-foreground">{transaction.note}</p>}
       </button>
 
-      <p className={cn("shrink-0 text-row", isIncome ? "text-emerald" : "text-foreground")}>
+      <p className={cn("shrink-0 text-row", isIncome ? "text-income" : "text-expense")}>
         <span className="sr-only">{isIncome ? "Income" : "Expense"} </span>
         <span aria-hidden>{isIncome ? "+" : "−"}</span>
         {formattedAmount}

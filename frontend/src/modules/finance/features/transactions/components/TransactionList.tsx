@@ -65,7 +65,9 @@ export function TransactionList({ categories }: { categories: Category[] }) {
               <p
                 className={cn(
                   "text-body tabular-nums",
-                  day.netSign === "+" ? "text-emerald" : "text-muted-foreground",
+                  day.netSign === "+" && "text-income",
+                  day.netSign === "−" && "text-expense",
+                  day.netSign === "" && "text-muted-foreground",
                 )}
               >
                 {day.netSign}

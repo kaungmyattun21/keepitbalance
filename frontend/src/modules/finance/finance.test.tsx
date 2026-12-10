@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Bill, Budget, Category, MonthlyBudgets, Transaction } from "@keepitbalance/shared/finance";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -416,60 +416,61 @@ describe("finance sections", () => {
     expect(hero.getByRole("link", { name: "Set budget" }).getAttribute("href")).toBe(
       `/finance/budgets?month=${thisMonth}`,
     );
-    const cashFlow = within(screen.getByRole("region", { name: "Cash flow" }));
-    expect(cashFlow.getByText("Spending above income")).toBeTruthy();
-    expect(cashFlow.getByText("108% of recorded income spent this month.")).toBeTruthy();
-    expect(cashFlow.getByRole("link", { name: "View activity" }).getAttribute("href")).toBe(
-      `/finance/transactions?month=${thisMonth}`,
-    );
 
     const spending = within(screen.getByRole("region", { name: "Spending by category" }));
     expect(spending.getByText("Groceries")).toBeTruthy();
     expect(spending.getByText("92%")).toBeTruthy();
-    expect(
-      within(screen.getByRole("region", { name: "Income by category" })).getByText("Salary"),
-    ).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Income by category" })).toBeNull();
     await waitFor(() => expect(document.title).toBe("Finance overview · KeepItBalance"));
   });
 
-  it("shows a cash-flow empty state when no transactions are recorded", async () => {
+  it("lists overdue and soon-due bills and warns when they exceed the budget left", async () => {
+    const today = todayIn("Asia/Yangon");
+    const bill = (id: string, name: string, amount: string, nextDueDate: string): Bill => ({
+      id,
+      name,
+      amount,
+      category: groceries,
+      frequency: "monthly",
+      nextDueDate,
+      lastPaidDate: null,
+      updatedAt: "2026-10-29T08:00:00.000Z",
+    });
+    server.on("GET /api/v1/bills", () =>
+      json(200, {
+        data: [
+          bill("77777777-7777-4777-8777-777777777777", "Rent", "900.00", today),
+          bill("88888888-8888-4888-8888-888888888888", "Internet", "42.50", "2020-01-01"),
+          bill("99999999-9999-4999-8999-999999999999", "Insurance", "300.00", "2099-01-01"),
+        ],
+      }),
+    );
+    server.on("GET /api/v1/budgets", () =>
+      json(200, { ...monthlyBudgetsResponse(thisMonth), totalBudget: "1000.00", totalSpent: "400.00" }),
+    );
     renderFinance("/finance");
-    const cashFlow = within(await screen.findByRole("region", { name: "Cash flow" }));
-    expect(cashFlow.getByText("Your month starts here")).toBeTruthy();
-    expect(cashFlow.queryByText(/% of recorded income/)).toBeNull();
+
+    const upcoming = within(await screen.findByRole("region", { name: "Upcoming bills" }));
+    expect(upcoming.getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual([
+      "Internet",
+      "Rent",
+    ]);
+    expect(upcoming.getByText("Due today")).toBeTruthy();
+    expect(upcoming.getByText(/days overdue/)).toBeTruthy();
+    expect(upcoming.getByText("More than what's left in this month's budget.")).toBeTruthy();
+    expect(upcoming.getByRole("link", { name: "All bills" }).getAttribute("href")).toBe("/finance/bills");
+    const hero = within(screen.getByRole("region", { name: "Monthly balance" }));
+    expect(hero.getByText(/a day for the \d+ days left|left to spend today/)).toBeTruthy();
+  });
+
+  it("invites adding bills when none exist", async () => {
+    renderFinance("/finance");
+    const upcoming = within(await screen.findByRole("region", { name: "Upcoming bills" }));
+    expect(upcoming.getByText("No recurring bills yet.")).toBeTruthy();
+    expect(upcoming.getByRole("link", { name: "Add a bill" }).getAttribute("href")).toBe("/finance/bills");
     expect(screen.getByRole("link", { name: "Record transaction" }).getAttribute("href")).toBe(
       `/finance/transactions?month=${thisMonth}`,
     );
-  });
-
-  it("compares positive cash flow and handles expenses without recorded income", async () => {
-    server.on("GET /api/v1/transactions/summary", () =>
-      json(200, {
-        month: thisMonth,
-        totalIncome: "1000.00",
-        totalExpense: "250.00",
-        net: "750.00",
-        byCategory: [],
-      }),
-    );
-    renderFinance("/finance");
-    const cashFlow = within(await screen.findByRole("region", { name: "Cash flow" }));
-    expect(cashFlow.getByText("Spending within income")).toBeTruthy();
-    expect(cashFlow.getByText("25% of recorded income spent this month.")).toBeTruthy();
-    server.on("GET /api/v1/transactions/summary", () =>
-      json(200, {
-        month: thisMonth,
-        totalIncome: "0.00",
-        totalExpense: "250.00",
-        net: "-250.00",
-        byCategory: [],
-      }),
-    );
-    await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: ["finance", "transactions", "summary"] });
-    });
-    expect(await cashFlow.findByText("Add your income to complete the picture.")).toBeTruthy();
-    expect(cashFlow.queryByText(/% of recorded income/)).toBeNull();
   });
 });
 
@@ -657,10 +658,12 @@ describe("budgets", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("highlights the most-used budgets on the overview", async () => {
+  it("shows only budgets near or over their cap on the overview", async () => {
+    const coffee: Category = { ...transport, id: "66666666-6666-4666-8666-666666666666", name: "Coffee" };
     storedBudgets = [
       budgetFixture(groceries, "420.00", "389.80"),
       budgetFixture(transport, "100.00", "112.50"),
+      budgetFixture(coffee, "100.00", "40.00"),
     ];
     renderFinance("/finance");
 
@@ -670,6 +673,14 @@ describe("budgets", () => {
     expect(highlights.getByRole("link", { name: "All budgets" }).getAttribute("href")).toBe(
       `/finance/budgets?month=${thisMonth}`,
     );
+  });
+
+  it("reassures when every budget is on track", async () => {
+    storedBudgets = [budgetFixture(groceries, "420.00", "20.00")];
+    renderFinance("/finance");
+    const highlights = within(await screen.findByRole("region", { name: "Budgets" }));
+    expect(highlights.getByText("All budgets on track")).toBeTruthy();
+    expect(highlights.queryByRole("listitem")).toBeNull();
   });
 });
 

@@ -26,7 +26,7 @@ function emptySummary(request: Request) {
   };
 }
 
-const findOverview = () => screen.findByRole("region", { name: "Cash flow" });
+const findOverview = () => screen.findByRole("region", { name: "Upcoming bills" });
 
 function renderAt(path: string) {
   const memoryRouter = createMemoryRouter(routes, { initialEntries: [path] });
@@ -48,6 +48,7 @@ beforeEach(() => {
   server.on("GET /api/v1/auth/get-session", () => json(200, session));
   server.on("GET /api/v1/auth-config", () => json(200, { google: false }));
   server.on("GET /api/v1/transactions/summary", (request) => json(200, emptySummary(request)));
+  server.on("GET /api/v1/bills", () => json(200, { data: [] }));
   server.on("GET /api/v1/budgets", (request) =>
     json(200, {
       month: new URL(request.url).searchParams.get("month"),
@@ -81,7 +82,6 @@ describe("app shell", () => {
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     expect(nav.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
 
-    server.on("GET /api/v1/bills", () => json(200, { data: [] }));
     server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
     await userEvent.click(nav.getByRole("link", { name: "Bills" }));
 
@@ -117,7 +117,7 @@ describe("app shell", () => {
 
     renderAt("/");
 
-    expect(await screen.findByRole("region", { name: "Cash flow" }, { timeout: 3000 })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Upcoming bills" }, { timeout: 3000 })).toBeTruthy();
     expect(calls).toBe(2);
   });
 
