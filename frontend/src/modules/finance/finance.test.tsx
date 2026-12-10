@@ -410,7 +410,12 @@ describe("finance sections", () => {
     renderFinance("/finance");
 
     expect(await screen.findByRole("heading", { name: `${formatMonth(thisMonth)} overview` })).toBeTruthy();
-    expect(screen.getByText("Net balance").nextElementSibling?.textContent).toBe("−250.50");
+    const hero = within(screen.getByRole("region", { name: "Monthly balance" }));
+    expect(hero.getByText("Net this month")).toBeTruthy();
+    expect(hero.getByText("−250.50", { selector: ".sr-only" })).toBeTruthy();
+    expect(hero.getByRole("link", { name: "Set budget" }).getAttribute("href")).toBe(
+      `/finance/budgets?month=${thisMonth}`,
+    );
     const cashFlow = within(screen.getByRole("region", { name: "Cash flow" }));
     expect(cashFlow.getByText("Spending above income")).toBeTruthy();
     expect(cashFlow.getByText("108% of recorded income spent this month.")).toBeTruthy();

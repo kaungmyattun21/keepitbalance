@@ -24,7 +24,7 @@ export function FinanceOverviewPage() {
     <div className="flex min-w-0 flex-col gap-6">
       <DocumentTitle title="Finance overview" />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="hidden font-heading text-lg font-semibold tracking-tight md:block">
+        <h2 className="hidden font-heading text-title md:block">
           {formatMonth(month)} overview
         </h2>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
@@ -40,7 +40,7 @@ export function FinanceOverviewPage() {
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 @4xl/finance:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <SummaryStats summary={summary} />
+          <SummaryStats summary={summary} monthlyBudgets={monthlyBudgets} />
           <FinanceShortcuts month={month} />
         </div>
         <CashFlowCard summary={summary} />

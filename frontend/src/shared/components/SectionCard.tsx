@@ -33,15 +33,15 @@ export function SectionCard({
       <Card className="flex-1 gap-0 py-0">
         <CardHeader
           className={cn(
-            "flex min-w-0 shrink-0 flex-col flex-wrap items-stretch justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-6 sm:py-5",
-            compactHeader && "min-h-18 flex-row items-center sm:min-h-18",
+            "flex min-w-0 shrink-0 flex-col flex-wrap items-stretch justify-between gap-3 border-b-1 border-border bg-muted px-4 py-3 sm:flex-row sm:items-center sm:px-6",
+            compactHeader && "flex-row items-center",
           )}
         >
-          <div className={cn("min-w-0 space-y-1 wrap-anywhere sm:flex-1", !compactHeader && "sm:basis-40")}>
+          <div className={cn("min-w-0 wrap-anywhere sm:flex-1", !compactHeader && "sm:basis-40")}>
             <CardTitle>
               <h2 id={headingId}>{title}</h2>
             </CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
+            {description && <CardDescription className="text-caption">{description}</CardDescription>}
           </div>
           {action && (
             <CardAction
