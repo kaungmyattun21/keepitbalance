@@ -110,8 +110,6 @@ describe("sessions", () => {
       email: "kaung@example.com",
       emailVerified: false,
       image: null,
-      dailyCalorieGoal: 2000,
-      dailyWaterGoalMl: 2000,
       timezone: "Asia/Yangon",
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });

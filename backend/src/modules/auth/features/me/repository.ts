@@ -9,8 +9,6 @@ export function findUserById(userId: string) {
       email: true,
       emailVerified: true,
       image: true,
-      dailyCalorieGoal: true,
-      dailyWaterGoalMl: true,
       timezone: true,
       createdAt: true,
     },

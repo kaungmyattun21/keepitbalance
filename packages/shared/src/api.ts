@@ -43,8 +43,6 @@ export type Profile = {
   email: string;
   emailVerified: boolean;
   image: string | null;
-  dailyCalorieGoal: number;
-  dailyWaterGoalMl: number;
   timezone: string;
   createdAt: string;
 };
