@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { RouterProvider } from "react-router/dom";
-import { Toaster, useApplyTheme } from "@/modules/shell";
+import { Toaster, useApplyTheme, usePwaUpdatePrompt } from "@/modules/shell";
 import { queryClient } from "@/shared/lib/query-client";
 import { router } from "./router.ts";
 
@@ -13,6 +13,7 @@ const QueryDevtools = import.meta.env.DEV
 
 export function App() {
   useApplyTheme();
+  usePwaUpdatePrompt();
 
   return (
     <QueryClientProvider client={queryClient}>
