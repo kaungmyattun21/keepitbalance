@@ -77,7 +77,9 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
                     {dueLabel(daysUntilDue)}
                   </p>
                 </div>
-                <span className="shrink-0 text-body font-medium tabular-nums">{formatMoney(bill.amount)}</span>
+                <span className="shrink-0 text-body font-medium tabular-nums">
+                  {formatMoney(bill.amount)}
+                </span>
               </li>
             ))}
           </ul>

@@ -76,7 +76,10 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
                             checked={selected}
                             onChange={(event) => selectRow(index, event.target.checked)}
                           />
-                          <CategoryIcon icon={iconByCategoryId.get(field.categoryId)} categoryId={field.categoryId} />
+                          <CategoryIcon
+                            icon={iconByCategoryId.get(field.categoryId)}
+                            categoryId={field.categoryId}
+                          />
                           <span
                             className={cn(
                               "min-w-0 font-medium wrap-anywhere",

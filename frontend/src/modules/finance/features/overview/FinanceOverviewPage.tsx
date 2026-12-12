@@ -32,9 +32,7 @@ export function FinanceOverviewPage() {
     <div className="flex min-w-0 flex-col gap-6">
       <DocumentTitle title="Finance overview" />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="hidden font-heading text-title md:block">
-          {formatMonth(month)} overview
-        </h2>
+        <h2 className="hidden text-title font-heading md:block">{formatMonth(month)} overview</h2>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <MonthSwitcher month={month} onMonthChange={showMonth} />
           <Button asChild variant="outline" size="sm" className="hidden md:inline-flex">
@@ -65,10 +63,7 @@ export function FinanceOverviewPage() {
           categoryTotals={expenseCategories}
           grandTotal={summary.totalExpense}
         />
-        <BudgetHighlights
-          monthlyBudgets={monthlyBudgets}
-          className="order-first @4xl/finance:order-none"
-        />
+        <BudgetHighlights monthlyBudgets={monthlyBudgets} className="order-first @4xl/finance:order-none" />
       </div>
     </div>
   );

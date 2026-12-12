@@ -11,12 +11,8 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1.5 sm:gap-2">
-        <h1 className="font-heading text-title">{title}</h1>
-        {description && (
-          <p className="max-w-2xl text-body text-muted-foreground">
-            {description}
-          </p>
-        )}
+        <h1 className="text-title font-heading">{title}</h1>
+        {description && <p className="max-w-2xl text-body text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>

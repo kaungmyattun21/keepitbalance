@@ -33,7 +33,11 @@ export function heroFigure(summary: TransactionSummary, budgets: MonthlyBudgets)
 export type DailyAllowance = { cents: number; daysLeft: number };
 
 // Only the current month has days left to spread the remaining budget over.
-export function dailyAllowance(budget: BudgetStatus | null, month: string, today: string): DailyAllowance | null {
+export function dailyAllowance(
+  budget: BudgetStatus | null,
+  month: string,
+  today: string,
+): DailyAllowance | null {
   if (!budget || budget.remainingCents <= 0 || today.slice(0, 7) !== month) return null;
   const daysLeft = daysInMonth(month) - Number(today.slice(8, 10)) + 1;
   return { cents: Math.floor(budget.remainingCents / daysLeft), daysLeft };

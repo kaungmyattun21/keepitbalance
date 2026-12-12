@@ -30,7 +30,10 @@ export function BudgetProgressItem({ budget }: { budget: Budget }) {
       </div>
       <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
         <div
-          className={cn("h-full rounded-full", isOver ? "bg-expense" : categoryChartColor(budget.category.id))}
+          className={cn(
+            "h-full rounded-full",
+            isOver ? "bg-expense" : categoryChartColor(budget.category.id),
+          )}
           style={{ width: `${Math.min(share, 1) * 100}%` }}
         />
       </div>

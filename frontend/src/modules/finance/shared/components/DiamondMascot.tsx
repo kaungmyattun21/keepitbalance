@@ -64,12 +64,28 @@ export function DiamondMascot({ state, className }: { state: MascotState; classN
         <g>
           <g className="m-coin-a">
             <circle cx="24" cy="23" r="7.5" fill={c("coin")} stroke={c("coin-rim")} strokeWidth="1.5" />
-            <circle cx="24" cy="23" r="4.8" fill="none" stroke={c("coin-rim")} strokeWidth="0.9" strokeOpacity="0.65" />
+            <circle
+              cx="24"
+              cy="23"
+              r="4.8"
+              fill="none"
+              stroke={c("coin-rim")}
+              strokeWidth="0.9"
+              strokeOpacity="0.65"
+            />
             <path d="M24 20.3V25.7" stroke={c("coin-rim")} strokeWidth="1.2" strokeLinecap="round" />
           </g>
           <g className="m-coin-b">
             <circle cx="108" cy="80" r="6.8" fill={c("coin")} stroke={c("coin-rim")} strokeWidth="1.4" />
-            <circle cx="108" cy="80" r="4.2" fill="none" stroke={c("coin-rim")} strokeWidth="0.85" strokeOpacity="0.65" />
+            <circle
+              cx="108"
+              cy="80"
+              r="4.2"
+              fill="none"
+              stroke={c("coin-rim")}
+              strokeWidth="0.85"
+              strokeOpacity="0.65"
+            />
             <path d="M108 77.6V82.4" stroke={c("coin-rim")} strokeWidth="1.15" strokeLinecap="round" />
           </g>
           <path
@@ -184,7 +200,13 @@ export function DiamondMascot({ state, className }: { state: MascotState; classN
 
         {joyful ? (
           <g>
-            <path d="M57 59H71Q64 69 57 59Z" fill={c("ink")} stroke={c("ink")} strokeWidth="1.2" strokeLinejoin="round" />
+            <path
+              d="M57 59H71Q64 69 57 59Z"
+              fill={c("ink")}
+              stroke={c("ink")}
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
             <path d="M60.2 63.4Q64 61.5 67.8 63.4Q64 66.5 60.2 63.4Z" fill="#ec8b88" />
           </g>
         ) : attentive ? (
@@ -192,7 +214,13 @@ export function DiamondMascot({ state, className }: { state: MascotState; classN
         ) : (
           <path
             {...ink(1.85)}
-            d={worried ? "M60 63.2Q64 60.2 68 63.2" : logging ? "M60.5 61Q64 62.6 67.5 61" : "M59.5 60.5Q64 64.5 68.5 60.5"}
+            d={
+              worried
+                ? "M60 63.2Q64 60.2 68 63.2"
+                : logging
+                  ? "M60.5 61Q64 62.6 67.5 61"
+                  : "M59.5 60.5Q64 64.5 68.5 60.5"
+            }
           />
         )}
 
@@ -200,7 +228,15 @@ export function DiamondMascot({ state, className }: { state: MascotState; classN
           <g>
             <path {...limb} d="M31 53Q22 65 34 71" />
             <g transform="translate(27 63) rotate(-6)">
-              <rect y="3" width="22" height="26" rx="2.5" fill={c("notepad")} stroke={c("notepad-edge")} strokeWidth="1.4" />
+              <rect
+                y="3"
+                width="22"
+                height="26"
+                rx="2.5"
+                fill={c("notepad")}
+                stroke={c("notepad-edge")}
+                strokeWidth="1.4"
+              />
               <path d="M20 5V27" stroke="#ebf1fa" strokeWidth="1.6" strokeLinecap="round" />
               <rect x="4" y="10" width="11" height="2" rx="1" fill="#dce6fa" opacity="0.55" />
               <rect x="4" y="15" width="8" height="2" rx="1" fill="#dce6fa" opacity="0.4" />
@@ -227,18 +263,50 @@ export function DiamondMascot({ state, className }: { state: MascotState; classN
         {worried && (
           <g className="m-bob">
             <g stroke={c("wallet-edge")} strokeLinejoin="round">
-              <path d="M47 75L49 69Q49.5 67 52 67H76Q78.5 67 79 69L81 75Z" fill={c("wallet-flap")} strokeWidth="1.5" />
+              <path
+                d="M47 75L49 69Q49.5 67 52 67H76Q78.5 67 79 69L81 75Z"
+                fill={c("wallet-flap")}
+                strokeWidth="1.5"
+              />
               <path d="M46 75Q64 70 82 75Q64 81 46 75Z" fill={c("wallet-inner")} strokeWidth="1.3" />
-              <path d="M54 73.2Q64 71.5 74 73.2" fill="none" stroke={c("wallet")} strokeWidth="0.9" strokeLinecap="round" opacity="0.55" />
-              <path d="M45 75Q64 79.5 83 75L81 91Q80.6 94 77 94H51Q47.4 94 47 91Z" fill={url("wallet")} strokeWidth="1.55" />
-              <path d="M50 90.8H78" strokeWidth="1" strokeDasharray="2.2 2.2" strokeLinecap="round" opacity="0.55" />
+              <path
+                d="M54 73.2Q64 71.5 74 73.2"
+                fill="none"
+                stroke={c("wallet")}
+                strokeWidth="0.9"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+              <path
+                d="M45 75Q64 79.5 83 75L81 91Q80.6 94 77 94H51Q47.4 94 47 91Z"
+                fill={url("wallet")}
+                strokeWidth="1.55"
+              />
+              <path
+                d="M50 90.8H78"
+                strokeWidth="1"
+                strokeDasharray="2.2 2.2"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
               <path d="M60.5 76.8H67.5V81.5Q64 83.5 60.5 81.5Z" fill={c("wallet-flap")} strokeWidth="1.25" />
               <circle cx="64" cy="79.8" r="1.25" fill={c("coin")} strokeWidth="0.7" />
             </g>
             <g className="m-puff">
-              <path d="M84 68Q87 65 89 67Q92 65 92 68.5Q94 71 90 71.5Q87 72 85 70Z" fill={c("puff")} opacity="0.55" />
+              <path
+                d="M84 68Q87 65 89 67Q92 65 92 68.5Q94 71 90 71.5Q87 72 85 70Z"
+                fill={c("puff")}
+                opacity="0.55"
+              />
               <circle cx="81.5" cy="72" r="1.2" fill={c("puff")} opacity="0.65" />
-              <path d="M78 68Q80 65.5 79 63" stroke={c("puff")} strokeWidth="1.1" strokeLinecap="round" fill="none" opacity="0.75" />
+              <path
+                d="M78 68Q80 65.5 79 63"
+                stroke={c("puff")}
+                strokeWidth="1.1"
+                strokeLinecap="round"
+                fill="none"
+                opacity="0.75"
+              />
             </g>
             <path {...limb} d="M34 59Q29 75 45.5 80" />
             <path {...limb} d="M94 59Q99 75 82.5 80" />

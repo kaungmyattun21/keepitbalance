@@ -94,7 +94,4 @@ export const categoryIconOptions = {
   garden: { label: "Garden", icon: Flower2 },
   laundry: { label: "Laundry", icon: WashingMachine },
   snacks: { label: "Snacks", icon: Cookie },
-} satisfies Record<
-  CategoryIconName,
-  { label: string; icon: LucideIcon }
->;
+} satisfies Record<CategoryIconName, { label: string; icon: LucideIcon }>;

@@ -80,7 +80,12 @@ export function SummaryStats({
         </div>
         <div className="flex flex-col gap-2.5">
           <div className="flex min-w-0 items-baseline justify-between gap-3 text-body">
-            <p className={cn("min-w-0", budget && budget.remainingCents < 0 ? "text-expense" : "text-muted-foreground")}>
+            <p
+              className={cn(
+                "min-w-0",
+                budget && budget.remainingCents < 0 ? "text-expense" : "text-muted-foreground",
+              )}
+            >
               {budget ? budgetLine(budget) : "No budget set"}
             </p>
             <Link
@@ -132,7 +137,7 @@ export function SummaryStats({
         ].map(({ label, amount, icon: Icon, color, tint }, index) => (
           <Card
             key={label}
-            className="animate-rise min-h-24 justify-between gap-0 p-4 sm:min-h-28 sm:p-5"
+            className="min-h-24 animate-rise justify-between gap-0 p-4 sm:min-h-28 sm:p-5"
             style={{ animationDelay: `${(index + 1) * 60}ms` }}
           >
             <dt className="mb-1 flex items-center gap-2 text-body text-muted-foreground">

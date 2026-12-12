@@ -22,7 +22,9 @@ export function groupTransactionsByDay(transactions: Transaction[]): Transaction
 
   return [...byDate].map(([date, dayTransactions]) => {
     const amountsOf = (type: Transaction["type"]) =>
-      dayTransactions.filter((transaction) => transaction.type === type).map((transaction) => transaction.amount);
+      dayTransactions
+        .filter((transaction) => transaction.type === type)
+        .map((transaction) => transaction.amount);
     const netCents = toCents(sumMoney(amountsOf("income"))) - toCents(sumMoney(amountsOf("expense")));
     const absolute = Math.abs(netCents);
     return {

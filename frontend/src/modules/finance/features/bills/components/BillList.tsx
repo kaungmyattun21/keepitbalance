@@ -41,15 +41,7 @@ function StatusChip({ status, paidLabel }: { status: BillStatus; paidLabel?: str
   );
 }
 
-export function BillList({
-  title,
-  bills,
-  paid = false,
-  today,
-  onEdit,
-  onPay,
-  onDelete,
-}: BillListProps) {
+export function BillList({ title, bills, paid = false, today, onEdit, onPay, onDelete }: BillListProps) {
   if (!bills.length) return null;
   return (
     <SectionCard
@@ -68,7 +60,9 @@ export function BillList({
               <StatusChip
                 status={billStatus(bill, today)}
                 paidLabel={
-                  bill.lastPaidDate ? `Last payment paid on ${formatCalendarDate(bill.lastPaidDate)}` : undefined
+                  bill.lastPaidDate
+                    ? `Last payment paid on ${formatCalendarDate(bill.lastPaidDate)}`
+                    : undefined
                 }
               />
             </div>
@@ -81,8 +75,8 @@ export function BillList({
                     variant="plain"
                     className="mr-1 inline-block size-3.5 align-text-bottom"
                   />
-                  {bill.category.name} · {bill.frequency} ·{" "}
-                  {paid ? "Next due" : "Due"} {formatCalendarDate(bill.nextDueDate)}
+                  {bill.category.name} · {bill.frequency} · {paid ? "Next due" : "Due"}{" "}
+                  {formatCalendarDate(bill.nextDueDate)}
                 </p>
                 {bill.lastPaidDate && (
                   <p className="mt-1 text-caption text-muted-foreground">

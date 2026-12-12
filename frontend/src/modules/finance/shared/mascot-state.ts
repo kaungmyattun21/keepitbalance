@@ -1,12 +1,7 @@
 export type MascotState = "idle" | "under-budget" | "steady" | "near-limit" | "logging";
 
 export type MascotReason =
-  | "no-budget"
-  | "over-budget"
-  | "nearly-out"
-  | "ahead-of-pace"
-  | "slightly-ahead"
-  | "on-pace";
+  "no-budget" | "over-budget" | "nearly-out" | "ahead-of-pace" | "slightly-ahead" | "on-pace";
 
 export type MascotMood = { state: MascotState; reason: MascotReason };
 

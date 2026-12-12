@@ -55,7 +55,9 @@ export function TransactionListItem({ transaction, onEdit, onDelete, onView }: T
             />
           )}
         </p>
-        {transaction.note && <p className="truncate text-caption text-muted-foreground">{transaction.note}</p>}
+        {transaction.note && (
+          <p className="truncate text-caption text-muted-foreground">{transaction.note}</p>
+        )}
       </button>
 
       <p className={cn("shrink-0 text-row", isIncome ? "text-income" : "text-expense")}>
