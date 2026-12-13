@@ -217,13 +217,12 @@ describe("quick transaction log", () => {
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     const trigger = nav.getByRole("button", { name: "Log transaction" });
     await userEvent.click(trigger);
-    const drawer = within(await screen.findByRole("dialog", { name: "Log transaction" }));
+    const drawer = within(await screen.findByRole("dialog", { name: "Quick Entry" }));
     await drawer.findByRole("group", { name: "Amount keypad" });
     return { drawer, trigger };
   }
   async function chooseCategory(option: string) {
-    await userEvent.click(screen.getByLabelText("Category"));
-    await userEvent.click(await screen.findByRole("option", { name: option }));
+    await userEvent.click(screen.getByRole("radio", { name: option }));
   }
   it("logs from the center button without leaving the screen and refreshes finance totals", async () => {
     const router = renderAt("/");
@@ -246,14 +245,13 @@ describe("quick transaction log", () => {
       await userEvent.click(drawer.getByRole("button", { name: key }));
     expect((drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("123.45");
     await chooseCategory("Groceries");
-    await userEvent.click(drawer.getByRole("button", { name: "Add note" }));
     await userEvent.type(drawer.getByLabelText("Note"), "Market trip");
     expect(drawer.queryByRole("group", { name: "Amount keypad" })).toBeNull();
     await userEvent.click(drawer.getByRole("button", { name: "Show keypad" }));
     expect(drawer.getByRole("group", { name: "Amount keypad" })).toBeTruthy();
 
-    await userEvent.click(drawer.getByRole("button", { name: "Save expense" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Log transaction" })).toBeNull());
+    await userEvent.click(drawer.getByRole("button", { name: "Save Expense -$123.45" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
     expect(await server.calls("POST /api/v1/transactions")[0]!.json()).toEqual({
       type: "expense",
       amount: "123.45",
@@ -271,22 +269,23 @@ describe("quick transaction log", () => {
   it("validates, switches category type, accepts keyboard input, and keeps a failed draft for retry", async () => {
     renderAt("/");
     const { drawer } = await openLog();
-    await userEvent.click(drawer.getByRole("button", { name: "Save expense" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Expense" }));
     expect(server.calls("POST /api/v1/transactions")).toHaveLength(0);
     expect(await drawer.findByText("Choose a category.")).toBeTruthy();
     await userEvent.click(drawer.getByLabelText("Amount"));
     await userEvent.keyboard("42.");
     await chooseCategory("Groceries");
     await userEvent.click(drawer.getByRole("radio", { name: "Income" }));
-    expect(drawer.getByLabelText("Category").textContent).toBe("Choose a category");
+    expect(drawer.queryByRole("radio", { name: "Groceries" })).toBeNull();
+    expect(drawer.getByRole("radio", { name: "Salary" }).getAttribute("aria-checked")).toBe("false");
     await chooseCategory("Salary");
     server.on("POST /api/v1/transactions", () =>
       json(500, { error: { code: "INTERNAL_ERROR", message: "Couldn't save this transaction." } }),
     );
-    await userEvent.click(drawer.getByRole("button", { name: "Save income" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Income +$42.00" }));
     expect(await drawer.findByText("Couldn't save this transaction.")).toBeTruthy();
     expect((drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("42");
-    expect(drawer.getByLabelText("Category").textContent).toBe("Salary");
+    expect(drawer.getByRole("radio", { name: "Salary" }).getAttribute("aria-checked")).toBe("true");
     let finish: (() => void) | undefined;
     server.on("POST /api/v1/transactions", async (request) => {
       const values = await request.json();
@@ -294,17 +293,51 @@ describe("quick transaction log", () => {
         finish = () => resolve(json(201, savedTransaction(values)));
       });
     });
-    await userEvent.click(drawer.getByRole("button", { name: "Save income" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Income +$42.00" }));
     await waitFor(() => expect(finish).toBeTypeOf("function"));
     expect((drawer.getByRole("button", { name: "Saving…" }) as HTMLButtonElement).disabled).toBe(true);
     expect((drawer.getByRole("button", { name: "1" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => finish!());
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Log transaction" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
     expect(await server.calls("POST /api/v1/transactions")[1]!.json()).toMatchObject({
       type: "income",
       amount: "42.00",
       categoryId: incomeId,
     });
+  });
+  it("fills the form from a scanned receipt, keeping what was typed during the scan", async () => {
+    const receipt = {
+      id: "66666666-6666-4666-8666-666666666666",
+      extractionVersion: 1,
+      status: "needs_review",
+      draft: { merchant: "Fresh Market", date: "2026-10-01", total: "325.00", warnings: [] },
+      error: null,
+      rawText: "TOTAL 325.00",
+      transactionId: null,
+      imageUrl: "/receipts/66666666-6666-4666-8666-666666666666/image",
+      createdAt: "2026-10-01T00:00:00.000Z",
+    };
+    let scanned = false;
+    const current = () => (scanned ? receipt : { ...receipt, status: "processing", draft: null });
+    server.on("POST /api/v1/receipts", () => json(202, { data: current(), duplicate: false }));
+    server.on(`GET /api/v1/receipts/${receipt.id}`, () => json(200, { data: current() }));
+    renderAt("/");
+    const { drawer } = await openLog();
+    await userEvent.upload(
+      drawer.getByLabelText("Receipt image"),
+      new File(["image"], "receipt.png", { type: "image/png" }),
+    );
+    expect(await drawer.findByText("Scanning receipt…")).toBeTruthy();
+    await userEvent.type(drawer.getByLabelText("Note"), "Dinner");
+    scanned = true;
+    expect(
+      await drawer.findByText("Scanned: Fresh Market · $325.00", undefined, { timeout: 4000 }),
+    ).toBeTruthy();
+    expect((drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("325");
+    expect((drawer.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-10-01");
+    expect((drawer.getByLabelText("Note") as HTMLInputElement).value).toBe("Dinner");
+    await userEvent.click(drawer.getByRole("button", { name: "Remove receipt" }));
+    expect(drawer.queryByText("Scanned: Fresh Market · $325.00")).toBeNull();
   });
   it("shows a local retry when categories fail to load and resets after dismissal", async () => {
     server.on("GET /api/v1/category-groups", () =>
@@ -314,14 +347,14 @@ describe("quick transaction log", () => {
     await findOverview();
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     await userEvent.click(nav.getByRole("button", { name: "Log transaction" }));
-    const drawer = within(await screen.findByRole("dialog", { name: "Log transaction" }));
+    const drawer = within(await screen.findByRole("dialog", { name: "Quick Entry" }));
     expect(await drawer.findByText("Couldn't load categories. Please try again.")).toBeTruthy();
     server.on("GET /api/v1/category-groups", () => json(200, { data: groups }));
     await userEvent.click(drawer.getByRole("button", { name: "Retry" }));
     await drawer.findByRole("group", { name: "Amount keypad" });
     await userEvent.click(drawer.getByRole("button", { name: "9" }));
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Log transaction" })).toBeNull());
+    await userEvent.click(drawer.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
     const reopened = await openLog();
     expect((reopened.drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("");
     expect(server.calls("POST /api/v1/transactions")).toHaveLength(0);

@@ -13,40 +13,69 @@ function SheetTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.
   return <DialogPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
 }
 
-function SheetContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+function SheetClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
+  return <DialogPrimitive.Close data-slot="sheet-close" {...props} />;
+}
+
+function SheetContent({
+  className,
+  children,
+  showClose = true,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean }) {
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed inset-x-0 bottom-0 top-[env(safe-area-inset-top)] z-50 flex h-[calc(100dvh-env(safe-area-inset-top))] w-full min-w-0 flex-col overflow-hidden rounded-t-[1.25rem] border border-border bg-card text-sm text-popover-foreground shadow-xl outline-none duration-200 data-open:animate-in max-sm:data-open:slide-in-from-bottom data-closed:animate-out max-sm:data-closed:slide-out-to-bottom motion-reduce:animate-none sm:inset-y-0 sm:left-auto sm:right-0 sm:h-dvh sm:max-w-xl sm:rounded-none sm:border-0 sm:border-l sm:data-open:slide-in-from-right sm:data-closed:slide-out-to-right",
+          "fixed inset-x-0 top-[env(safe-area-inset-top)] bottom-0 z-50 flex h-[calc(100dvh-env(safe-area-inset-top))] w-full min-w-0 flex-col overflow-hidden rounded-t-[1.25rem] border border-border bg-card text-sm text-popover-foreground shadow-xl duration-200 outline-none motion-reduce:animate-none sm:inset-y-0 sm:right-0 sm:left-auto sm:h-dvh sm:max-w-xl sm:rounded-none sm:border-0 sm:border-l data-open:animate-in max-sm:data-open:slide-in-from-bottom sm:data-open:slide-in-from-right data-closed:animate-out max-sm:data-closed:slide-out-to-bottom sm:data-closed:slide-out-to-right",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close asChild>
-          <Button variant="ghost" size="icon-sm" className="absolute top-4 right-4 size-11 sm:size-8">
-            <XIcon aria-hidden />
-            <span className="sr-only">Close</span>
-          </Button>
-        </DialogPrimitive.Close>
+        {showClose && (
+          <DialogPrimitive.Close asChild>
+            <Button variant="ghost" size="icon-sm" className="absolute top-4 right-4 size-11 sm:size-8">
+              <XIcon aria-hidden />
+              <span className="sr-only">Close</span>
+            </Button>
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   );
 }
 
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sheet-header" className={cn("flex shrink-0 flex-col gap-2 border-b border-border p-6 pr-18 sm:pr-14", className)} {...props} />;
+  return (
+    <div
+      data-slot="sheet-header"
+      className={cn("flex shrink-0 flex-col gap-2 border-b border-border p-6 pr-18 sm:pr-14", className)}
+      {...props}
+    />
+  );
 }
 
 function SheetTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title data-slot="sheet-title" className={cn("font-heading text-xl font-medium tracking-tight", className)} {...props} />;
+  return (
+    <DialogPrimitive.Title
+      data-slot="sheet-title"
+      className={cn("font-heading text-xl font-medium tracking-tight", className)}
+      {...props}
+    />
+  );
 }
 
 function SheetDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {
-  return <DialogPrimitive.Description data-slot="sheet-description" className={cn("text-sm text-muted-foreground", className)} {...props} />;
+  return (
+    <DialogPrimitive.Description
+      data-slot="sheet-description"
+      className={cn("text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  );
 }
 
-export { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription };
+export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetDescription };

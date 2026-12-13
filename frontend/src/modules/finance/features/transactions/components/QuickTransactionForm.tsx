@@ -1,49 +1,67 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Delete, Plus, RotateCcw } from "lucide-react";
+import { Delete, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 import type { Category } from "@keepitbalance/shared/finance";
 import { todayIn } from "@keepitbalance/shared/dates";
 import { useCurrentUser } from "@/modules/auth";
 import { FieldIdScope } from "@/shared/components/form/FieldIdScope";
 import { FormAlert } from "@/shared/components/form/FormAlert";
-import { SelectField } from "@/shared/components/form/SelectField";
 import { TextField } from "@/shared/components/form/TextField";
 import { Button } from "@/shared/components/ui/button";
 import { FieldError } from "@/shared/components/ui/field";
+import { CURRENCY_SYMBOL, formatMoney } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
 import { categoryGroupsQuery } from "../../../shared/hooks/use-category-groups.ts";
 import { useQuickTransactionForm } from "../hooks/use-quick-transaction-form.ts";
+import { CategoryTiles } from "./CategoryTiles.tsx";
 import { TransactionTypeField } from "./TransactionTypeField.tsx";
-import { TransactionReceiptField } from "../../receipts/components/TransactionReceiptField.tsx";
-import { VoiceEntryButton } from "../../voice-entry/components/VoiceEntryButton.tsx";
+import { ReceiptScanStatus } from "../../receipts/components/ReceiptScanStatus.tsx";
+import { ScanReceiptButton } from "../../receipts/components/ScanReceiptButton.tsx";
+import { useReceiptScan } from "../../receipts/hooks/use-receipt-scan.ts";
+import { VoiceLogRow } from "../../voice-entry/components/VoiceLogRow.tsx";
+
+const actionButton = "h-11 rounded-xl bg-card text-sm font-semibold";
 
 function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: () => void }) {
   const user = useCurrentUser();
-  const [noteOpen, setNoteOpen] = useState(false);
+  const today = todayIn(user.timezone ?? "UTC");
+  const [dateShown, setDateShown] = useState(false);
   const [keypadOpen, setKeypadOpen] = useState(true);
   const {
     form,
     formError,
     amount,
+    categoryId,
+    date,
+    saving,
     pending,
+    startScan,
+    applyScan,
     selectedType,
-    categoryOptions,
     changeType,
+    selectCategory,
     pressKey,
     handleAmountKey,
     handleSubmit,
     receiptId,
     selectReceipt,
-    applyReceiptDraft,
     applyVoiceEntry,
     setReceiptUploading,
-  } = useQuickTransactionForm({
-    categories,
-    today: todayIn(user.timezone ?? "UTC"),
-    onSaved,
-  });
+  } = useQuickTransactionForm({ categories, today, onSaved });
   const income = selectedType === "income";
+  const typeCategories = categories.filter((category) => category.type === selectedType);
+  const { errors } = form.formState;
+  // Stays out of the way for today, but a spoken or scanned date must be visible.
+  if (!dateShown && (date !== today || errors.date)) setDateShown(true);
+  const receiptScan = useReceiptScan({
+    receiptId,
+    onSelect: selectReceipt,
+    onStart: startScan,
+    onDraft: applyScan,
+    onUploadingChange: setReceiptUploading,
+  });
   return (
     <FieldIdScope>
       <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -51,76 +69,79 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
           disabled={pending}
           onFocusCapture={(event) => {
             // Let date and note fields use the system keyboard without a second keypad.
-            if (event.target instanceof HTMLInputElement) setKeypadOpen(event.target.readOnly);
+            if (event.target instanceof HTMLInputElement && event.target.type !== "file")
+              setKeypadOpen(event.target.readOnly);
           }}
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3"
         >
           <FormAlert message={formError} />
-          <div className="[&_[data-slot=field-legend]]:sr-only">
+          <div className="mx-auto w-72 max-w-full [&_[data-slot=field-legend]]:sr-only [&_[data-slot=toggle-group-item]]:h-9">
             <TransactionTypeField value={selectedType} onChange={changeType} disabled={pending} />
           </div>
-          <div className="relative my-5 text-center">
-            <label htmlFor="quick-transaction-amount" className="text-body text-muted-foreground">
+          <DiamondMascot state="logging" className="mx-auto mt-2 size-14 [@media(max-height:760px)]:hidden" />
+          <div className="text-center">
+            <label htmlFor="quick-transaction-amount" className="sr-only">
               Amount
             </label>
-            <input
-              {...form.register("amount")}
-              id="quick-transaction-amount"
-              value={amount}
-              readOnly
-              inputMode="none"
-              placeholder="0"
-              onKeyDown={handleAmountKey}
-              aria-invalid={Boolean(form.formState.errors.amount)}
-              aria-describedby={form.formState.errors.amount ? "quick-transaction-amount-error" : undefined}
+            <div
               className={cn(
-                "mt-1 block h-16 w-full min-w-0 rounded-xl bg-transparent px-2 text-center font-heading text-[clamp(1.75rem,9vw,3rem)] font-semibold tracking-[-0.025em] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                income
-                  ? "text-income placeholder:text-income/40"
-                  : "text-expense placeholder:text-expense/40",
+                "flex min-w-0 items-center justify-center font-heading text-[2.5rem] leading-14 font-semibold tracking-[-0.025em] tabular-nums",
+                income ? "text-income" : "text-foreground",
               )}
-            />
-            <FieldError id="quick-transaction-amount-error" errors={[form.formState.errors.amount]} />
-          </div>
-          <div className="grid min-w-0 gap-4">
-            <VoiceEntryButton
-              disabled={pending}
-              onTranscript={(text) => {
-                if (applyVoiceEntry(text).note) setNoteOpen(true);
-              }}
             >
-              {!noteOpen && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="text-muted-foreground"
-                  onClick={() => setNoteOpen(true)}
-                >
-                  <Plus className="size-3.5" aria-hidden />
-                  Add note
-                </Button>
-              )}
-            </VoiceEntryButton>
-            <TransactionReceiptField
-              receiptId={receiptId}
+              <span aria-hidden>{CURRENCY_SYMBOL}</span>
+              {/* The hidden copy sizes the input so that the symbol stays against the digits. */}
+              <span className="inline-grid min-w-0">
+                <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre">
+                  {amount || "0"}
+                </span>
+                <input
+                  {...form.register("amount")}
+                  id="quick-transaction-amount"
+                  value={amount}
+                  size={1}
+                  readOnly
+                  inputMode="none"
+                  placeholder="0"
+                  onKeyDown={handleAmountKey}
+                  aria-invalid={Boolean(errors.amount)}
+                  aria-describedby={errors.amount ? "quick-transaction-amount-error" : undefined}
+                  className="col-start-1 row-start-1 w-full min-w-0 bg-transparent outline-none placeholder:text-current placeholder:opacity-30"
+                />
+              </span>
+            </div>
+            <FieldError id="quick-transaction-amount-error" errors={[errors.amount]} />
+          </div>
+          <div className="grid min-w-0 gap-3">
+            <div className="px-4">
+              <input
+                {...form.register("note")}
+                aria-label="Note"
+                aria-invalid={Boolean(errors.note)}
+                placeholder="Add a note"
+                autoComplete="off"
+                className="h-10 w-full min-w-0 border-b border-border bg-transparent px-2 text-center text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring"
+              />
+              <FieldError errors={[errors.note]} />
+            </div>
+            {dateShown && <TextField control={form.control} name="date" label="Date" type="date" />}
+            <VoiceLogRow disabled={pending} onTranscript={applyVoiceEntry} buttonClassName={actionButton}>
+              <ScanReceiptButton
+                disabled={pending}
+                onFile={receiptScan.scan}
+                className={cn(actionButton, "text-emerald")}
+              />
+            </VoiceLogRow>
+            <ReceiptScanStatus scan={receiptScan} attached={Boolean(receiptId)} disabled={pending} />
+            <CategoryTiles
+              key={selectedType}
+              categories={typeCategories}
+              value={categoryId}
+              onChange={selectCategory}
+              error={errors.categoryId}
               disabled={pending}
-              onSelect={selectReceipt}
-              onApply={(draft) => {
-                applyReceiptDraft(draft);
-                if (draft.merchant) setNoteOpen(true);
-              }}
-              onUploadingChange={setReceiptUploading}
             />
-            <SelectField
-              control={form.control}
-              name="categoryId"
-              label="Category"
-              placeholder="Choose a category"
-              options={categoryOptions}
-              disabled={pending}
-            />
-            {categoryOptions.length === 0 && (
+            {typeCategories.length === 0 && (
               <p className="text-xs text-muted-foreground">
                 No categories for this type.{" "}
                 <Link className="text-emerald underline" to="/finance/categories" onClick={onSaved}>
@@ -128,15 +149,15 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
                 </Link>
               </p>
             )}
-            <TextField control={form.control} name="date" label="Date" type="date" />
-            {noteOpen && (
-              <TextField control={form.control} name="note" label="Note" placeholder="What was it for?" />
-            )}
           </div>
         </fieldset>
-        <div className="shrink-0 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 px-5 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {keypadOpen ? (
-            <div role="group" aria-label="Amount keypad" className="mb-3 grid grid-cols-3 gap-1.5">
+            <div
+              role="group"
+              aria-label="Amount keypad"
+              className="mb-3 grid grid-cols-3 gap-2 [@media(max-height:760px)]:gap-1.5"
+            >
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "Backspace"].map((key) => (
                 <Button
                   key={key}
@@ -144,7 +165,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
                   variant="ghost"
                   disabled={pending}
                   aria-label={key === "." ? "Decimal point" : key === "Backspace" ? "Delete last digit" : key}
-                  className="h-11 rounded-xl border border-border bg-card text-xl font-medium tabular-nums transition-transform hover:bg-muted active:scale-95 sm:h-12"
+                  className="h-11 rounded-xl border border-border bg-card text-xl font-semibold tabular-nums transition-transform hover:bg-muted active:scale-95 [@media(max-height:760px)]:h-10"
                   onClick={() => pressKey(key)}
                 >
                   {key === "Backspace" ? <Delete className="size-5" aria-hidden /> : key}
@@ -165,8 +186,16 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               Show keypad
             </Button>
           )}
-          <Button type="submit" disabled={pending} className="h-12 w-full text-base font-semibold">
-            {pending ? "Saving…" : income ? "Save income" : "Save expense"}
+          <Button
+            type="submit"
+            disabled={pending}
+            className="h-13 w-full rounded-xl text-base font-semibold [@media(max-height:760px)]:h-11"
+          >
+            {saving
+              ? "Saving…"
+              : `Save ${income ? "Income" : "Expense"}${
+                  Number(amount) > 0 ? ` ${income ? "+" : "-"}${CURRENCY_SYMBOL}${formatMoney(amount)}` : ""
+                }`}
           </Button>
         </div>
       </form>

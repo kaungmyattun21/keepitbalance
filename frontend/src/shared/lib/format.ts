@@ -1,3 +1,5 @@
+export const CURRENCY_SYMBOL = "$";
+
 type MoneyOptions = {
   currency?: string;
   locale?: string;

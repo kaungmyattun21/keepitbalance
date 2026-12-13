@@ -75,5 +75,10 @@ export function useSpeechRecognition({ lang = "en-US", onFinalTranscript }: Opti
     recognition.current?.stop();
   }
 
-  return { supported: Boolean(Recognition), listening, transcript, error, start, stop };
+  function clear() {
+    setTranscript("");
+    setError(null);
+  }
+
+  return { supported: Boolean(Recognition), listening, transcript, error, start, stop, clear };
 }

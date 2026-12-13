@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from "react";
-import { Plus } from "lucide-react";
-import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
+import { lazy, Suspense, useState, type ReactNode } from "react";
+import { ChevronLeft, Plus } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -12,7 +13,7 @@ import {
 
 const QuickTransactionForm = lazy(() => import("./QuickTransactionForm.tsx"));
 
-export function QuickTransactionEntry() {
+export function QuickTransactionEntry({ headerAction }: { headerAction?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -28,13 +29,21 @@ export function QuickTransactionEntry() {
           <span aria-hidden>Log</span>
         </button>
       </SheetTrigger>
-      <SheetContent className="sm:max-w-md">
-        <SheetHeader className="flex-row items-center justify-between gap-3 p-5 pr-18 sm:pr-14">
-          <div className="flex min-w-0 flex-col gap-2">
-            <SheetTitle>Log transaction</SheetTitle>
-            <SheetDescription>A quick entry, right where you are.</SheetDescription>
+      <SheetContent showClose={false} className="bg-background sm:max-w-md">
+        <SheetHeader className="flex-row items-center justify-between gap-3 px-3 py-2">
+          <SheetClose asChild>
+            <Button type="button" variant="ghost" className="h-11 gap-1 text-muted-foreground">
+              <ChevronLeft aria-hidden />
+              Cancel
+            </Button>
+          </SheetClose>
+          <div className="flex items-center gap-2">
+            <SheetTitle className="font-sans text-[0.9375rem] font-semibold text-muted-foreground">
+              Quick Entry
+            </SheetTitle>
+            {headerAction}
           </div>
-          <DiamondMascot state="logging" className="size-14" />
+          <SheetDescription className="sr-only">A quick entry, right where you are.</SheetDescription>
         </SheetHeader>
         {open && (
           <Suspense
