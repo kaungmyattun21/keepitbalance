@@ -13,7 +13,7 @@ export function BottomNav({ navItems, action }: { navItems: NavItem[]; action?: 
       {navItems.slice(0, middle).map((item) => (
         <NavItemLink key={item.to} item={item} variant="bottom" />
       ))}
-      {action && <div className="flex min-w-0 flex-1 items-center justify-center">{action}</div>}
+      {action && <div className="flex min-w-0 flex-1">{action}</div>}
       {navItems.slice(middle).map((item) => (
         <NavItemLink key={item.to} item={item} variant="bottom" />
       ))}

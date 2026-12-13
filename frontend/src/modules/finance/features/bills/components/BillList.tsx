@@ -68,15 +68,16 @@ export function BillList({ title, bills, paid = false, today, onEdit, onPay, onD
             </div>
             <div className="flex min-w-0 flex-col gap-3 @2xl/section:flex-row @2xl/section:items-center @2xl/section:justify-between">
               <div className="min-w-0 flex-1 wrap-anywhere">
-                <p className="mt-1 text-body text-muted-foreground">
+                <p className="mt-1 flex items-center gap-2 text-body text-muted-foreground">
                   <CategoryIcon
                     icon={bill.category.icon}
+                    name={bill.category.name}
                     categoryId={bill.category.id}
-                    variant="plain"
-                    className="mr-1 inline-block size-3.5 align-text-bottom"
                   />
-                  {bill.category.name} · {bill.frequency} · {paid ? "Next due" : "Due"}{" "}
-                  {formatCalendarDate(bill.nextDueDate)}
+                  <span className="min-w-0">
+                    {bill.category.name} · {bill.frequency} · {paid ? "Next due" : "Due"}{" "}
+                    {formatCalendarDate(bill.nextDueDate)}
+                  </span>
                 </p>
                 {bill.lastPaidDate && (
                   <p className="mt-1 text-caption text-muted-foreground">

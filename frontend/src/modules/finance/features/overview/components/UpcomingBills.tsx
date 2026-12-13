@@ -63,7 +63,11 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
           <ul className="divide-y divide-border/75 dark:divide-border">
             {upcoming.slice(0, SHOWN_COUNT).map(({ bill, daysUntilDue }) => (
               <li key={bill.id} className="flex min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <CategoryIcon icon={bill.category.icon} categoryId={bill.category.id} />
+                <CategoryIcon
+                  icon={bill.category.icon}
+                  name={bill.category.name}
+                  categoryId={bill.category.id}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-row" title={bill.name}>
                     {bill.name}

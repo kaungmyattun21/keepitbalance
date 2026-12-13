@@ -1,15 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/plus-jakarta-sans/wght.css";
-@import "@fontsource/fraunces/latin-600.css";
+@import "@fontsource-variable/nunito/wght.css";
+@import "@fontsource-variable/fredoka/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-heading: var(--font-serif);
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Fredoka Variable", ui-sans-serif, system-ui, sans-serif;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-subtle: var(--brand-subtle);
@@ -87,8 +86,8 @@
   --card-foreground: #141d19;
   --popover: #ffffff;
   --popover-foreground: #141d19;
-  --primary: #141d19;
-  --primary-foreground: #ffffff;
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
   --secondary: #eaece8;
   --secondary-foreground: #141d19;
   --muted: #eaece8;
@@ -168,8 +167,8 @@
   --card-foreground: #f1f4f1;
   --popover: #171e1b;
   --popover-foreground: #f1f4f1;
-  --primary: #f1f4f1;
-  --primary-foreground: #0f1412;
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
   --secondary: #202925;
   --secondary-foreground: #f1f4f1;
   --muted: #202925;
@@ -262,7 +261,6 @@
 }
 
 @utility text-hero {
-  font-family: var(--font-serif);
   font-size: 2.25rem;
   line-height: 2.5rem;
   font-weight: 600;
@@ -271,7 +269,7 @@
 }
 
 @utility text-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-size: 1.25rem;
   line-height: 1.625rem;
   font-weight: 600;

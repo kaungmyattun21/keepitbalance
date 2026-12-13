@@ -71,8 +71,9 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
       label: category.name,
       icon: createElement(CategoryIcon, {
         icon: category.icon,
+        name: category.name,
         categoryId: category.id,
-        className: "size-6 rounded-lg",
+        className: "size-7",
       }),
       group: groups.find((group) => group.id === category.groupId)?.name,
     }));

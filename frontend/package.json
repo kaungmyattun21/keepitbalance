@@ -13,8 +13,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
-    "@fontsource/fraunces": "^5.3.1",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
     "@hookform/resolvers": "^6.0.0",
     "@keepitbalance/shared": "workspace:^",
     "@tailwindcss/vite": "^4.3.3",

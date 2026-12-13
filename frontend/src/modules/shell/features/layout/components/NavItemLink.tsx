@@ -12,18 +12,19 @@ type NavItemLinkProps = {
 const layoutClasses: Record<NavItemVariant, string> = {
   sidebar: "h-11 gap-3 rounded-lg px-4 text-sm",
   compact: "size-11 justify-center rounded-lg",
-  bottom: "min-w-0 flex-1 flex-col justify-center gap-1 rounded-lg px-0.5 text-caption",
+  bottom:
+    "min-w-0 flex-1 flex-col justify-center gap-1 rounded-lg px-0.5 text-[0.625rem] leading-3.5 font-medium",
 };
 
 const activeClasses: Record<NavItemVariant, string> = {
-  sidebar: "bg-sidebar-primary font-semibold text-sidebar-primary-foreground",
-  compact: "bg-sidebar-primary text-sidebar-primary-foreground",
+  sidebar: "bg-brand-subtle font-semibold text-brand",
+  compact: "bg-brand-subtle text-brand",
   bottom: "font-semibold text-foreground",
 };
 
 const idleClasses: Record<NavItemVariant, string> = {
-  sidebar: "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
-  compact: "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
+  sidebar: "text-muted-foreground hover:bg-brand-subtle/60 hover:text-foreground",
+  compact: "text-muted-foreground hover:bg-brand-subtle/60 hover:text-foreground",
   bottom: "text-muted-foreground hover:text-foreground",
 };
 
@@ -41,13 +42,15 @@ export function NavItemLink({ item, variant }: NavItemLinkProps) {
         className={cn(
           "flex items-center justify-center",
           variant === "bottom" && "h-8 w-14 rounded-lg transition-colors",
-          variant === "bottom" && isActive && "bg-sidebar-primary text-sidebar-primary-foreground",
+          variant === "bottom" && isActive && "bg-brand-subtle text-brand",
         )}
       >
         <Icon
-          className={cn("shrink-0", variant === "bottom" ? "size-5" : "size-4")}
-          strokeWidth={isActive ? 2.25 : 1.75}
-          aria-hidden
+          className={cn(
+            "shrink-0",
+            variant === "bottom" ? "size-6" : "size-5",
+            !isActive && "text-(--mascot-outline)",
+          )}
         />
       </span>
       <span className={cn(variant === "bottom" && "max-w-full truncate", hideLabel && "sr-only")}>

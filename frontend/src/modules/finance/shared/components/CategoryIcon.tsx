@@ -1,34 +1,27 @@
-import type { CategoryIconName } from "@keepitbalance/shared/finance";
 import { cn } from "@/shared/lib/utils";
-import { categoryIconOptions } from "../category-icons";
+import { resolveCategoryIcon } from "../category-icons";
 import { categorySwatch, neutralSwatch } from "../category-swatch";
+import { CategoryLogo } from "./CategoryLogo";
 
 export function CategoryIcon({
   icon,
+  name,
   categoryId,
   className,
-  variant = "badge",
 }: {
   icon?: string | null;
+  name?: string;
   categoryId?: string;
   className?: string;
-  variant?: "badge" | "plain";
 }) {
-  if (!icon || !Object.hasOwn(categoryIconOptions, icon)) return null;
-  const { icon: Icon } = categoryIconOptions[icon as CategoryIconName];
   const swatch = categoryId ? categorySwatch(categoryId) : neutralSwatch;
-  if (variant === "plain")
-    return <Icon className={cn("size-4 shrink-0", swatch.badge, "bg-transparent", className)} aria-hidden />;
   return (
     <span
       aria-hidden
-      className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-full",
-        swatch.badge,
-        className,
-      )}
+      className={cn("relative inline-flex size-8 shrink-0 items-center justify-center", className)}
     >
-      <Icon className="size-4" strokeWidth={1.8} />
+      <span className={cn("absolute inset-[8%] rotate-45 rounded-[25%]", swatch.badge)} />
+      <CategoryLogo name={resolveCategoryIcon(icon, name)} className="relative size-3/5" />
     </span>
   );
 }

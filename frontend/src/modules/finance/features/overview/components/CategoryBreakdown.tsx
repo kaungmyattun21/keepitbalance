@@ -55,7 +55,7 @@ export function CategoryBreakdown({
                     className={`size-2 shrink-0 rounded-full ${categoryChartColor(category.categoryId)}`}
                     aria-hidden
                   />
-                  <CategoryIcon icon={category.icon} categoryId={category.categoryId} variant="plain" />
+                  <CategoryIcon icon={category.icon} name={category.name} categoryId={category.categoryId} />
                   <span className="min-w-0 truncate font-medium" title={category.name}>
                     {category.name}
                   </span>

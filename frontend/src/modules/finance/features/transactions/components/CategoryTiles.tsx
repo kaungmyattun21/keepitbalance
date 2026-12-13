@@ -53,7 +53,7 @@ export function CategoryTiles({ categories, value, onChange, error, disabled }: 
                 "border-transparent bg-muted data-[state=on]:border-foreground data-[state=on]:bg-card",
               )}
             >
-              <CategoryIcon icon={category.icon} categoryId={category.id} className="size-7" />
+              <CategoryIcon icon={category.icon} name={category.name} categoryId={category.id} />
               <span className="line-clamp-2 min-w-0 break-words">{category.name}</span>
             </ToggleGroup.Item>
           ))}

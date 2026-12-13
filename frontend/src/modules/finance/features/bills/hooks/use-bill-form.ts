@@ -35,8 +35,9 @@ export function useBillForm({ bill, groups, today, onSaved }: BillFormOptions) {
         group: group.name,
         icon: createElement(CategoryIcon, {
           icon: category.icon,
+          name: category.name,
           categoryId: category.id,
-          className: "size-6 rounded-lg",
+          className: "size-7",
         }),
       })),
     );

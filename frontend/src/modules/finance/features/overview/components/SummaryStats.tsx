@@ -146,7 +146,9 @@ export function SummaryStats({
               </span>
               {label}
             </dt>
-            <dd className={cn("text-title wrap-anywhere tabular-nums", color)}>{formatMoney(amount)}</dd>
+            <dd className={cn("text-xl leading-6.5 font-bold wrap-anywhere tabular-nums", color)}>
+              {formatMoney(amount)}
+            </dd>
           </Card>
         ))}
       </dl>

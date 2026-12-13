@@ -1,6 +1,6 @@
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import type { Transaction } from "@keepitbalance/shared/finance";
-import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2, Paperclip } from "lucide-react";
+import { Pencil, Trash2, Paperclip } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { formatCalendarDate, formatMoney } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
@@ -17,27 +17,15 @@ export function TransactionListItem({ transaction, onEdit, onDelete, onView }: T
   const formattedDate = formatCalendarDate(transaction.date);
   const formattedAmount = formatMoney(transaction.amount);
   const accessibleName = `${transaction.category.name}, ${formattedAmount} on ${formattedDate}`;
-  const TypeIcon = isIncome ? ArrowDownLeft : ArrowUpRight;
 
   return (
     <li className="flex min-h-[3.625rem] min-w-0 items-center gap-3 py-2 pr-2 pl-4">
-      {transaction.category.icon ? (
-        <CategoryIcon
-          icon={transaction.category.icon}
-          categoryId={transaction.category.id}
-          className="size-10"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full",
-            isIncome ? "bg-income-subtle text-income" : "bg-expense-subtle text-expense",
-          )}
-        >
-          <TypeIcon className="size-4" />
-        </span>
-      )}
+      <CategoryIcon
+        icon={transaction.category.icon}
+        name={transaction.category.name}
+        categoryId={transaction.category.id}
+        className="size-10"
+      />
 
       <button
         type="button"
