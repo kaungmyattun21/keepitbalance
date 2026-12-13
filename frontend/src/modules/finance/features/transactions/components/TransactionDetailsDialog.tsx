@@ -12,6 +12,7 @@ import { Button } from "@/shared/components/ui/button";
 import { api } from "@/shared/lib/api";
 import { formatCalendarDate, formatMoney } from "@/shared/lib/format";
 import { financeKeys } from "../../../shared/query-keys.ts";
+import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import { ReceiptImage } from "../../receipts/components/ReceiptImage.tsx";
 
 export function TransactionDetailsDialog({
@@ -54,7 +55,15 @@ export function TransactionDetailsDialog({
               <dt className="text-muted-foreground">Date</dt>
               <dd className="text-right">{formatCalendarDate(detail.date)}</dd>
               <dt className="text-muted-foreground">Category</dt>
-              <dd className="text-right">{detail.category.name}</dd>
+              <dd className="flex items-center justify-end gap-2 text-right">
+                <CategoryIcon
+                  icon={detail.category.icon}
+                  name={detail.category.name}
+                  categoryId={detail.category.id}
+                  className="size-7"
+                />
+                {detail.category.name}
+              </dd>
               {detail.note && (
                 <>
                   <dt className="text-muted-foreground">Note</dt>

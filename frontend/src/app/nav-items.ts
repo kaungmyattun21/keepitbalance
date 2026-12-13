@@ -1,6 +1,6 @@
-import { ArrowLeftRight, CalendarClock, ChartPie, LayoutGrid } from "lucide-react";
 import { lazyBillsPage, lazyFinanceOverviewPage } from "@/modules/finance";
 import type { NavItem } from "@/modules/shell";
+import { BillsIcon, BudgetsIcon, OverviewIcon, TransactionsIcon } from "./nav-icons.tsx";
 
 type LazyPage = () => Promise<{ loader: () => Promise<unknown> }>;
 
@@ -11,10 +11,10 @@ export const navItems: NavItem[] = [
     label: "Overview",
     to: "/finance",
     end: true,
-    icon: LayoutGrid,
+    icon: OverviewIcon,
     preload: preloadPage(lazyFinanceOverviewPage),
   },
-  { label: "Transactions", to: "/finance/transactions", icon: ArrowLeftRight },
-  { label: "Budgets", to: "/finance/budgets", icon: ChartPie },
-  { label: "Bills", to: "/finance/bills", icon: CalendarClock, preload: preloadPage(lazyBillsPage) },
+  { label: "Transactions", to: "/finance/transactions", icon: TransactionsIcon },
+  { label: "Budgets", to: "/finance/budgets", icon: BudgetsIcon },
+  { label: "Bills", to: "/finance/bills", icon: BillsIcon, preload: preloadPage(lazyBillsPage) },
 ];

@@ -21,10 +21,11 @@ export function QuickTransactionEntry({ headerAction }: { headerAction?: ReactNo
         <button
           type="button"
           aria-label="Log transaction"
-          className="group flex flex-col items-center gap-1 rounded-xl px-1 text-caption font-semibold text-foreground outline-none"
+          className="group flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg text-[0.625rem] leading-3.5 font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="-mt-4 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-card transition-transform group-focus-visible:ring-ring group-active:scale-95">
-            <Plus className="size-6" aria-hidden />
+          <span className="relative grid h-8 w-14 place-items-center transition-transform group-active:scale-95">
+            <span className="absolute size-6 rotate-45 rounded-md bg-brand" />
+            <Plus className="relative size-4 text-brand-foreground" strokeWidth={2.5} aria-hidden />
           </span>
           <span aria-hidden>Log</span>
         </button>

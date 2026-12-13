@@ -78,6 +78,7 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
                           />
                           <CategoryIcon
                             icon={iconByCategoryId.get(field.categoryId)}
+                            name={field.categoryName}
                             categoryId={field.categoryId}
                           />
                           <span

@@ -1,5 +1,4 @@
-import { Controller, type Control } from "react-hook-form";
-import { Ban } from "lucide-react";
+import { Controller, useWatch, type Control } from "react-hook-form";
 import { categoryIcons, type CreateCategoryValues } from "@keepitbalance/shared/finance";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import { categoryIconOptions } from "../../../shared/category-icons";
@@ -12,6 +11,7 @@ export function CategoryIconPicker({
   control: Control<CreateCategoryValues>;
   disabled: boolean;
 }) {
+  const categoryName = useWatch({ control, name: "name" });
   return (
     <Controller
       control={control}
@@ -19,16 +19,16 @@ export function CategoryIconPicker({
       render={({ field, fieldState }) => (
         <fieldset disabled={disabled}>
           <legend className="mb-2 text-sm font-medium">
-            Icon <span className="font-normal text-muted-foreground">(optional)</span>
+            Icon <span className="font-normal text-muted-foreground">(automatic unless you pick one)</span>
           </legend>
           <div className="flex max-h-64 flex-wrap gap-1.5 overflow-y-auto overscroll-contain p-1">
             {[null, ...categoryIcons].map((icon) => (
               <button
                 key={icon ?? "none"}
                 type="button"
-                aria-label={icon ? `${categoryIconOptions[icon].label} icon` : "No icon"}
+                aria-label={icon ? `${categoryIconOptions[icon].label} icon` : "Automatic icon"}
                 aria-pressed={(field.value ?? null) === icon}
-                title={icon ? categoryIconOptions[icon].label : "No icon"}
+                title={icon ? categoryIconOptions[icon].label : "Automatic, based on the name"}
                 onClick={() => field.onChange(icon)}
                 onBlur={field.onBlur}
                 ref={icon === null ? field.ref : undefined}
@@ -39,11 +39,7 @@ export function CategoryIconPicker({
                     : "border-transparent hover:border-border",
                 )}
               >
-                {icon ? (
-                  <CategoryIcon icon={icon} />
-                ) : (
-                  <Ban className="size-4 text-muted-foreground" aria-hidden />
-                )}
+                <CategoryIcon icon={icon} name={categoryName} />
               </button>
             ))}
           </div>

@@ -14,6 +14,7 @@ import {
 import { ApiError } from "@/shared/lib/api";
 import { formatCalendarDate, formatMoney } from "@/shared/lib/format";
 import { useDeleteTransaction } from "../hooks/use-delete-transaction.ts";
+import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 
 type DeleteTransactionDialogProps = {
   transaction: Transaction | null;
@@ -41,8 +42,17 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this transaction?</AlertDialogTitle>
           <AlertDialogDescription>
-            {transaction &&
-              `${transaction.category.name}, ${formatMoney(transaction.amount)} on ${formatCalendarDate(transaction.date)}. `}
+            {transaction && (
+              <>
+                <CategoryIcon
+                  icon={transaction.category.icon}
+                  name={transaction.category.name}
+                  categoryId={transaction.category.id}
+                  className="mr-1 size-6 align-middle"
+                />
+                {`${transaction.category.name}, ${formatMoney(transaction.amount)} on ${formatCalendarDate(transaction.date)}. `}
+              </>
+            )}
             This can't be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>

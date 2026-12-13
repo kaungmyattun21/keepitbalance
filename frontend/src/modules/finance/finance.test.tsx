@@ -815,14 +815,14 @@ describe("category management", () => {
     renderFinance("/finance/categories");
     const group = within(await screen.findByRole("region", { name: "Essentials" }));
     await userEvent.click(group.getByRole("button", { name: "Add category" }));
-    expect(screen.getByRole("button", { name: "No icon" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Automatic icon" }).getAttribute("aria-pressed")).toBe("true");
     await userEvent.type(screen.getByLabelText("Category name"), "Snacks");
     await userEvent.click(screen.getByRole("button", { name: "Groceries icon" }));
     await userEvent.click(screen.getByRole("button", { name: "Save category" }));
     await userEvent.click(await screen.findByRole("button", { name: "Edit Snacks" }));
     expect(screen.getByRole("button", { name: "Groceries icon" }).getAttribute("aria-pressed")).toBe("true");
     expect(await server.calls("POST /api/v1/categories")[0]!.json()).toMatchObject({ icon: "grocery" });
-    await userEvent.click(screen.getByRole("button", { name: "No icon" }));
+    await userEvent.click(screen.getByRole("button", { name: "Automatic icon" }));
     await userEvent.click(screen.getByRole("button", { name: "Save category" }));
     await waitFor(() => expect(screen.queryByLabelText("Category name")).toBeNull());
     expect(

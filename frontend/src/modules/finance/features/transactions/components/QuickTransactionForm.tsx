@@ -85,7 +85,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
             </label>
             <div
               className={cn(
-                "flex min-w-0 items-center justify-center font-heading text-[2.5rem] leading-14 font-semibold tracking-[-0.025em] tabular-nums",
+                "flex min-w-0 items-center justify-center text-[2.5rem] leading-14 font-bold tracking-[-0.025em] tabular-nums",
                 income ? "text-income" : "text-foreground",
               )}
             >

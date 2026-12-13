@@ -14,7 +14,11 @@ export function BudgetProgressItem({ budget }: { budget: Budget }) {
     <li className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="flex min-w-0 basis-32 items-center gap-2.5 text-row">
-          <CategoryIcon icon={budget.category.icon} categoryId={budget.category.id} />
+          <CategoryIcon
+            icon={budget.category.icon}
+            name={budget.category.name}
+            categoryId={budget.category.id}
+          />
           <span className="min-w-0 wrap-anywhere">{budget.category.name}</span>
         </span>
         <span
