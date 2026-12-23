@@ -23,10 +23,17 @@ const envSchema = z
     BETTER_AUTH_SECRET: z.string().min(32, "Must be at least 32 characters"),
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
+    RECEIPT_OCR_PROVIDER: z.enum(["tesseract", "gemini"]).default("tesseract"),
+    GEMINI_API_KEY: optional,
+    GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.5-flash-lite"),
   })
   .refine((env) => !env.GOOGLE_CLIENT_ID === !env.GOOGLE_CLIENT_SECRET, {
     message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither",
     path: ["GOOGLE_CLIENT_SECRET"],
+  })
+  .refine((env) => env.RECEIPT_OCR_PROVIDER !== "gemini" || Boolean(env.GEMINI_API_KEY?.trim()), {
+    message: "Set GEMINI_API_KEY to use Gemini receipt extraction",
+    path: ["GEMINI_API_KEY"],
   });
 
 const parsed = envSchema.safeParse(process.env);
@@ -45,6 +52,12 @@ export const config = {
   databaseUrl: env.DATABASE_URL,
   trustedProxies: env.TRUSTED_PROXIES,
   webUrl: env.WEB_URL,
+  receipts: {
+    gemini:
+      env.RECEIPT_OCR_PROVIDER === "gemini" && env.GEMINI_API_KEY
+        ? { apiKey: env.GEMINI_API_KEY.trim(), model: env.GEMINI_MODEL }
+        : undefined,
+  },
   auth: {
     url: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,

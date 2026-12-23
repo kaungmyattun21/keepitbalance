@@ -29,7 +29,7 @@ Health module were removed to focus on finance.
 - Every page you open while logged out sends you to login and back again afterwards
 
 - Income and expense tracking, category groups, budgets, recurring bills and a quick-log keypad
-- Receipt uploads run local English/Thai OCR in a durable background job, with editable review before creating an expense
+- Receipt uploads run English/Thai extraction in a durable background job, with optional Gemini vision and editable review before creating an expense
 - Voice entry in the transaction forms: say "coffee 85 yesterday" to fill amount, date, note and type. It uses the
   browser's speech recognition (English, hidden where unsupported), suggests the category last used for the same note,
   and never overwrites fields you typed yourself
@@ -42,7 +42,7 @@ Health module were removed to focus on finance.
 | Backend  | Express 5, TypeScript, Zod, Better Auth | Separate API with a clear routes → controller → service → repository split |
 | Database | PostgreSQL + Prisma | Relational data and all-or-nothing transactions |
 | Background jobs | pg-boss + separate Node worker | Durable receipt processing using the existing PostgreSQL database |
-| Receipt OCR | Tesseract.js + Sharp | Local text recognition with bundled English/Thai models and bounded image processing |
+| Receipt OCR | Gemini Flash-Lite (optional), Tesseract.js + Sharp | AI receipt extraction, with bundled English/Thai local OCR fallback |
 | Auth     | Better Auth (database sessions, argon2id) | Email/password and Google with safe account linking, without hand-rolled security code |
 | Shared   | `@keepitbalance/shared` workspace package | One source of truth for validation rules and API types used by both apps |
 | Quality  | Vitest, Testing Library, supertest, ESLint, Prettier, GitHub Actions | Tests against a real database; architecture rules enforced by lint; CI on every push |
@@ -122,8 +122,27 @@ Verification and password-reset emails are printed in the API's terminal.
 Open **Finance → Transactions → Add transaction → Add receipt** to upload an optional image
 inside the form. The mobile quick-log form supports the same attachment. Start the API/web app with
 `pnpm dev` and run `pnpm --filter backend worker:dev` in another terminal. Both processes
-use the backend's `DATABASE_URL`; no Redis or cloud OCR credentials are required.
+use the backend's `DATABASE_URL`; local OCR requires no Redis or cloud OCR credentials.
 After building, use `pnpm --filter backend start` and `pnpm --filter backend worker:start`.
+
+### Optional Gemini extraction
+
+Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) and set these values in `backend/.env`.
+
+```env
+RECEIPT_OCR_PROVIDER=gemini
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Restart the backend and receipt worker after changing these settings. Gemini receives the prepared
+receipt image and returns a structured draft with the merchant, date, total and transcribed text.
+The worker validates the result, flags conflicting values for review, and falls back to local OCR
+if the Gemini request fails, times out or returns an unusable response. Set `RECEIPT_OCR_PROVIDER=tesseract`
+to use local recognition exclusively (the default). The API key lives in the backend environment.
+
+Gemini is a third-party cloud service. Use anonymized receipt images when evaluating the free tier
+and review [Google's data terms](https://ai.google.dev/gemini-api/terms) before processing personal financial documents.
 
 ```text
 Browser uploads an image
@@ -134,8 +153,8 @@ Browser uploads an image
 
 Separate Node worker
   → pg-boss assigns a waiting job
-  → Tesseract.js reads English/Thai text with bundled language models and layout information
-  → parser suggests merchant, purchase date and total
+  → Gemini extracts a structured draft when configured
+  → Tesseract.js and the local parser extract English/Thai details by default or on Gemini failure
   → Prisma saves the draft; the job finishes
 
 Browser polls receipt status
@@ -167,12 +186,14 @@ Read the implementation in this order:
    transaction and receipt link together under database row locks.
 4. `backend/src/worker.ts` and `.../receipts/processor.ts`: start one worker consumer, process
    jobs, save results, and throw on errors so pg-boss can retry.
-5. `.../receipts/ocr-provider.ts`: performs bounded image preparation and local OCR.
-6. `.../receipts/receipt-parser.ts`: turns recognized text into conservative suggestions.
+5. `.../receipts/receipt-extraction.ts`: selects Gemini when configured and handles local fallback.
+6. `.../receipts/gemini-provider.ts`: sends a bounded image and validates the structured draft.
+7. `.../receipts/ocr-provider.ts` and `.../receipts/receipt-parser.ts`: perform local OCR and turn
+   recognized text into conservative suggestions.
 
-There are at most three attempts per job, with exponential retry delay. OCR has a two-minute
-timeout. Interrupted jobs are recovered by pg-boss; terminal failures allow retry or manual
-entry. Repeated jobs reuse completed results; version checks prevent older jobs overwriting
+There are at most three attempts per job, with exponential retry delay. Gemini has a 30-second
+timeout and local OCR has a two-minute timeout. Interrupted jobs are recovered by pg-boss; terminal
+failures allow retry or manual entry. Repeated jobs reuse completed results; version checks prevent older jobs overwriting
 newer attempts. Concurrent confirmation creates only one transaction. Confirmed receipt expenses
 can be edited but cannot be deleted independently of their receipt.
 

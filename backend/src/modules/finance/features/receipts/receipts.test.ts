@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { config } from "../../../../shared/config.ts";
 import { prisma } from "../../../../shared/db.ts";
 import { newAgent, signUp, type Agent } from "../../../../test/http.ts";
 import { getReceiptQueue, RECEIPT_QUEUE, type ReceiptJob } from "./queue.ts";
@@ -208,6 +209,52 @@ describe("receipt jobs", () => {
     const duplicate = await agent.post("/api/v1/receipts").send(photo);
     expect(duplicate.status).toBe(200);
     expect(duplicate.body.data.status).toBe("needs_review");
+    expect(await prisma.transaction.count()).toBe(0);
+  });
+
+  it("persists a Gemini draft through the receipt worker's configured provider", async () => {
+    const id = await upload();
+    const job = await fetchJob();
+    const previous = config.receipts.gemini;
+    const gemini = { apiKey: "test-key", model: "gemini-3.5-flash-lite" };
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        candidates: [
+          {
+            finishReason: "STOP",
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    documentType: "receipt",
+                    rawText: text,
+                    merchant: "Fresh Market",
+                    date: "2026-11-09",
+                    total: "6.05",
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    Object.assign(config.receipts, { gemini });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await processReceipt(job);
+    } finally {
+      Object.assign(config.receipts, { gemini: previous });
+      vi.unstubAllGlobals();
+    }
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const response = await agent.get(`/api/v1/receipts/${id}`);
+    expect(response.body.data).toMatchObject({
+      status: "needs_review",
+      draft: { merchant: "Fresh Market", date: "2026-11-09", total: "6.05" },
+      rawText: text,
+    });
     expect(await prisma.transaction.count()).toBe(0);
   });
 

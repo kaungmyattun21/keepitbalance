@@ -10,6 +10,8 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       DATABASE_URL: testDatabaseUrl(),
+      RECEIPT_OCR_PROVIDER: "tesseract",
+      GEMINI_API_KEY: "",
     },
   },
 });

@@ -1,13 +1,11 @@
 import type { JobWithMetadata } from "pg-boss";
+import { config } from "../../../../shared/config.ts";
 import { prisma } from "../../../../shared/db.ts";
-import { recognizeReceipt, type OcrProvider } from "./ocr-provider.ts";
+import type { OcrProvider } from "./ocr-provider.ts";
 import { getReceiptQueue, RECEIPT_QUEUE, type ReceiptJob } from "./queue.ts";
-import { parseReceipt } from "./receipt-parser.ts";
+import { extractReceipt } from "./receipt-extraction.ts";
 
-export async function processReceipt(
-  job: JobWithMetadata<ReceiptJob>,
-  recognize: OcrProvider = recognizeReceipt,
-) {
+export async function processReceipt(job: JobWithMetadata<ReceiptJob>, recognize?: OcrProvider) {
   const { receiptId, version } = job.data;
   const where = { id: receiptId, version, status: { in: ["queued", "processing"] } };
   const claimed = await prisma.receipt.updateMany({ where, data: { status: "processing", error: null } });
@@ -16,9 +14,12 @@ export async function processReceipt(
   try {
     const image = await prisma.receiptImage.findUnique({ where: { receiptId }, select: { data: true } });
     if (!image) return; // Owner/receipt deletion cascades to the image.
-    const result = await recognize(image.data, job.signal);
-    const rawText = typeof result === "string" ? result : result.text;
-    const draft = parseReceipt(rawText, typeof result === "string" ? undefined : result.confidence);
+    const { rawText, draft } = await extractReceipt(
+      image.data,
+      job.signal,
+      recognize ? undefined : config.receipts.gemini,
+      recognize,
+    );
     await prisma.receipt.updateMany({ where, data: { rawText, draft, status: "needs_review", error: null } });
     console.info("Receipt extraction finished", {
       receiptId,
