@@ -4,6 +4,9 @@ import type { QuickEntry } from "./quick-entry.ts";
 export const VOICE_MAX_BYTES = 1024 * 1024;
 export const VOICE_MAX_SECONDS = 30;
 export const voiceAudioTypes = ["audio/webm", "audio/ogg", "audio/m4a", "audio/wav"] as const;
+export const voiceLanguageSchema = z.enum(["my-MM", "en-US", "th-TH"]);
+export type VoiceLanguage = z.infer<typeof voiceLanguageSchema>;
+export type VoiceEntryConfig = { enabled: boolean; language: VoiceLanguage };
 
 export const uploadVoiceSchema = z.strictObject({
   contentType: z.enum(voiceAudioTypes),

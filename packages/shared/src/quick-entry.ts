@@ -9,7 +9,7 @@ export type QuickEntry = {
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const INCOME = /\b(?:salary|income|got paid|paid me|received|refund(?:ed)?|bonus|earned|sold)\b/i;
-const CURRENCY_WORD = "baht|bucks|dollars?|thb|usd";
+const CURRENCY_WORD = "baht|bucks|dollars?|thb|usd|ဘတ်|ကျပ်";
 const AMOUNT = new RegExp(
   // Speech recognition writes thousands with a comma or a space: "23,000" or "23 000".
   String.raw`(?<![\w.,])[$฿]?\s?(\d{1,3}(?:[, ]\d{3})+(?!\d)|\d+)(?:\.(\d{1,2}))?(?:\s?(${CURRENCY_WORD}))?(?!\w)`,
@@ -20,6 +20,9 @@ const LEADING_WORDS =
 const TRAILING_WORDS = /\s*\b(?:for|on|at|of|and)$/i;
 // "coffee coffee" or "iced latte iced latte". Numbers are left alone so "1 000 000" stays intact.
 const REPEATED_WORDS = /\b(\p{L}[\p{L}'-]*(?:\s+\p{L}[\p{L}'-]*){0,3})(?:\s+\1)+(?![\p{L}'-])/giu;
+const BURMESE_INCOME = /လစာ|ဝင်ငွေ|ငွေပြန်ရ|ရရှိ/;
+const BURMESE_EXPENSE =
+  /ကုန်(?:တယ်|ခဲ့|သွား)|သုံး(?:တယ်|ခဲ့|လိုက်)|ဝယ်(?:တယ်|ခဲ့|လိုက်)|ပေး(?:တယ်|ခဲ့|လိုက်)|အသုံးစရိတ်/;
 
 function shiftDay(date: string, days: number): string {
   const [year, month, day] = date.split("-").map(Number) as [number, number, number];
@@ -32,6 +35,9 @@ function weekdayOf(date: string): number {
 
 function findDate(text: string, today: string): { date: string; phrase: string } | null {
   const relative: [RegExp, (match: RegExpExecArray) => string][] = [
+    [/မနေ့က?/, () => shiftDay(today, -1)],
+    [/ဒီနေ့|ယနေ့/, () => today],
+    [/လွန်ခဲ့တဲ့\s*(\d{1,2})\s*ရက်(?:က)?/, (match) => shiftDay(today, -Number(match[1]))],
     [/\b(?:the\s+)?day before yesterday\b/i, () => shiftDay(today, -2)],
     [/\byesterday\b/i, () => shiftDay(today, -1)],
     [/\btoday\b/i, () => today],
@@ -80,16 +86,27 @@ function cleanNote(text: string): string | undefined {
     previous = note;
     note = note.replace(LEADING_WORDS, "").replace(TRAILING_WORDS, "").trim();
   }
+  note = note
+    .replace(
+      /(?:ကုန်တယ်|ကုန်ခဲ့တယ်|ကုန်သွားတယ်|သုံးတယ်|သုံးခဲ့တယ်|ပေးတယ်|ပေးခဲ့တယ်|ဝယ်တယ်|ဝယ်ခဲ့တယ်|ရတယ်|ရရှိတယ်)[။၊]?\s*$/,
+      "",
+    )
+    .trim();
   if (!note) return undefined;
   return (note[0]!.toUpperCase() + note.slice(1)).slice(0, NOTE_MAX_LENGTH);
 }
 
+export function normalizeMyanmarDigits(text: string): string {
+  return text.replace(/[၀-၉]/g, (digit) => String(digit.charCodeAt(0) - 0x1040));
+}
+
 export function parseQuickEntry(text: string, today: string): QuickEntry {
-  let rest = text.trim().replace(REPEATED_WORDS, "$1");
+  let rest = normalizeMyanmarDigits(text.trim()).replace(REPEATED_WORDS, "$1");
   const entry: QuickEntry = {};
 
-  if (INCOME.test(rest)) entry.type = "income";
-  else if (/\b(?:spent|paid|bought|expense)\b/i.test(rest)) entry.type = "expense";
+  if (INCOME.test(rest) || BURMESE_INCOME.test(rest)) entry.type = "income";
+  else if (/\b(?:spent|paid|bought|expense)\b/i.test(rest) || BURMESE_EXPENSE.test(rest))
+    entry.type = "expense";
 
   const date = findDate(rest, today);
   if (date) {

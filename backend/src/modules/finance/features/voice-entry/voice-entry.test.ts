@@ -11,11 +11,11 @@ const voice = {
   data: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]).toString("base64"),
 };
 const result = {
-  transcript: "เมื่อวานซื้อกาแฟแปดสิบห้าบาท",
+  transcript: "မနေ့က ကော်ဖီ ၈၅ ဘတ် ကုန်တယ်",
   type: "expense",
-  amount: "85",
-  date: "2026-12-22",
-  note: "กาแฟ",
+  amount: "၈၅",
+  date: "၂၀၂၆-၁၂-၂၂",
+  note: "ကော်ဖီ",
   suggestedCategory: "Eating out",
 };
 const fetchMock = vi.fn<typeof fetch>();
@@ -44,9 +44,9 @@ afterEach(() => {
 describe("AI voice entry API", () => {
   it("authenticates the endpoint and reports provider availability", async () => {
     expect((await newAgent().post(path).send(voice)).status).toBe(401);
-    expect((await agent.get(path)).body).toEqual({ enabled: true });
+    expect((await agent.get(path)).body).toEqual({ enabled: true, language: "my-MM" });
     Object.assign(config.voice, { gemini: undefined });
-    expect((await agent.get(path)).body).toEqual({ enabled: false });
+    expect((await agent.get(path)).body).toEqual({ enabled: false, language: "my-MM" });
     expect((await agent.post(path).send(voice)).status).toBe(503);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -57,7 +57,7 @@ describe("AI voice entry API", () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       transcript: result.transcript,
-      entry: { type: "expense", amount: "85.00", date: "2026-12-22", note: "กาแฟ" },
+      entry: { type: "expense", amount: "85.00", date: "2026-12-22", note: "ကော်ဖီ" },
       suggestedCategory: "Eating out",
     });
     const [url, request] = fetchMock.mock.calls[0]!;
@@ -66,6 +66,7 @@ describe("AI voice entry API", () => {
     );
     const body = JSON.parse(String(request?.body));
     expect(body.contents[0].parts[0].text).toContain(todayIn(testUser.timezone));
+    expect(body.contents[0].parts[0].text).toContain("Burmese (Myanmar) (my-MM)");
     expect(body.contents[0].parts[1].inlineData).toEqual({ mimeType: voice.contentType, data: voice.data });
     expect(await prisma.transaction.count()).toBe(0);
   });
@@ -73,7 +74,7 @@ describe("AI voice entry API", () => {
   it("drops invalid fields and handles silence", async () => {
     fetchMock.mockResolvedValueOnce(response({ ...result, amount: "-10", date: "2026-02-30" }));
     const invalid = await agent.post(path).send(voice);
-    expect(invalid.body.data.entry).toEqual({ type: "expense", note: "กาแฟ" });
+    expect(invalid.body.data.entry).toEqual({ type: "expense", note: "ကော်ဖီ" });
     fetchMock.mockResolvedValueOnce(response({ ...result, transcript: " " }));
     const silent = await agent.post(path).send(voice);
     expect(silent.body.data).toEqual({ transcript: "", entry: {}, suggestedCategory: null });

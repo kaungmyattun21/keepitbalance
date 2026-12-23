@@ -151,6 +151,9 @@ When `GEMINI_API_KEY` is set, the same model is available in the quick-entry and
 Tap the microphone, speak a transaction, and tap again to stop. The browser records up to 30 seconds
 and 1 MiB of audio. The backend requests a transcript and structured transaction draft from Gemini
 using the user's time zone for relative dates. Review the populated details before saving.
+`VOICE_ENTRY_LANGUAGE=my-MM` selects Burmese as the preferred dictation language for Gemini and
+browser recognition. Use `en-US` or `th-TH` for English or Thai. Gemini can still interpret
+mixed-language speech. Browser recognition depends on the browser's supported languages.
 
 Compatible browsers use MediaRecorder. If recording is unsupported or Gemini is unavailable,
 browser speech recognition is available where supported. If an AI attempt fails, tap the microphone

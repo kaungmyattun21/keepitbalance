@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
+import { voiceLanguageSchema } from "@keepitbalance/shared/voice-entry";
 
 // An empty value in .env (GOOGLE_CLIENT_ID=) counts as not set.
 const optional = z
@@ -25,6 +26,7 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: optional,
     RECEIPT_OCR_PROVIDER: z.enum(["tesseract", "gemini"]).default("tesseract"),
     VOICE_ENTRY_PROVIDER: z.enum(["browser", "gemini"]).optional(),
+    VOICE_ENTRY_LANGUAGE: voiceLanguageSchema.default("my-MM"),
     GEMINI_API_KEY: optional,
     GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.5-flash-lite"),
   })
@@ -63,7 +65,10 @@ export const config = {
   receipts: {
     gemini: env.RECEIPT_OCR_PROVIDER === "gemini" ? gemini : undefined,
   },
-  voice: { gemini: env.VOICE_ENTRY_PROVIDER === "browser" ? undefined : gemini },
+  voice: {
+    gemini: env.VOICE_ENTRY_PROVIDER === "browser" ? undefined : gemini,
+    language: env.VOICE_ENTRY_LANGUAGE,
+  },
   auth: {
     url: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,

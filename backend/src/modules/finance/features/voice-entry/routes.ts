@@ -1,5 +1,9 @@
 import { todayIn } from "@keepitbalance/shared/dates";
-import { uploadVoiceSchema, type UploadVoice } from "@keepitbalance/shared/voice-entry";
+import {
+  uploadVoiceSchema,
+  type UploadVoice,
+  type VoiceEntryConfig,
+} from "@keepitbalance/shared/voice-entry";
 import { Router } from "express";
 import { getUserTimezone, requireAuth } from "../../../auth/index.ts";
 import { config } from "../../../../shared/config.ts";
@@ -10,7 +14,10 @@ import { extractVoiceEntry } from "./gemini-voice-provider.ts";
 export const voiceEntryRoutes = Router();
 voiceEntryRoutes.use(requireAuth);
 voiceEntryRoutes.get("/", (_req, res) => {
-  res.json({ enabled: Boolean(config.voice.gemini) });
+  res.json({
+    enabled: Boolean(config.voice.gemini),
+    language: config.voice.language,
+  } satisfies VoiceEntryConfig);
 });
 voiceEntryRoutes.post("/", validate({ body: uploadVoiceSchema }), async (req, res) => {
   const gemini = config.voice.gemini;
@@ -25,6 +32,7 @@ voiceEntryRoutes.post("/", validate({ body: uploadVoiceSchema }), async (req, re
       req.body as UploadVoice,
       todayIn(getUserTimezone(req)),
       gemini,
+      config.voice.language,
       controller.signal,
     );
     if (!controller.signal.aborted) res.json({ data });

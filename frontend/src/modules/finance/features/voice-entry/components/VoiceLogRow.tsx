@@ -11,7 +11,7 @@ type VoiceLogRowProps = VoiceEntryCallbacks & {
 };
 
 export function VoiceLogRow({ disabled, buttonClassName, children, ...callbacks }: VoiceLogRowProps) {
-  const { supported, listening, processing, checking, transcript, error, start, stop, clear } =
+  const { supported, listening, processing, checking, example, transcript, error, start, stop, clear } =
     useVoiceEntry(callbacks);
 
   return (
@@ -49,7 +49,7 @@ export function VoiceLogRow({ disabled, buttonClassName, children, ...callbacks 
               : transcript
                 ? `“${transcript}”`
                 : listening
-                  ? "Try “coffee 85 yesterday”."
+                  ? `Try “${example}”.`
                   : ""}
           </p>
           {!listening && !processing && (transcript || error) && (

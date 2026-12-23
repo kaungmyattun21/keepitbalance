@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { QuickEntry } from "@keepitbalance/shared/quick-entry";
+import type { VoiceEntryConfig, VoiceLanguage } from "@keepitbalance/shared/voice-entry";
 import { api } from "@/shared/lib/api";
 import { financeKeys } from "../../../shared/query-keys.ts";
-import { useSpeechRecognition } from "./use-speech-recognition.ts";
+import { browserSpeechSupported, useSpeechRecognition } from "./use-speech-recognition.ts";
 import { recordingFormat, useRecordedVoice } from "./use-recorded-voice.ts";
 
 export type VoiceEntryCallbacks = {
@@ -12,19 +13,28 @@ export type VoiceEntryCallbacks = {
   onBusyChange?: (busy: boolean) => void;
 };
 
+const examples: Record<VoiceLanguage, string> = {
+  "my-MM": "မနေ့က ကော်ဖီ ၈၅ ဘတ် ကုန်တယ်",
+  "en-US": "coffee 85 yesterday",
+  "th-TH": "เมื่อวานซื้อกาแฟ 85 บาท",
+};
+
 export function useVoiceEntry({ onTranscript, onEntry, onBusyChange }: VoiceEntryCallbacks) {
   const canRecord = Boolean(recordingFormat());
+  const canSpeak = canRecord || browserSpeechSupported();
   const availability = useQuery({
     queryKey: [...financeKeys.all, "voice-entry-config"],
-    queryFn: ({ signal }) => api.get<{ enabled: boolean }>("/transactions/voice-entry", { signal }),
-    enabled: canRecord,
+    queryFn: ({ signal }) => api.get<VoiceEntryConfig>("/transactions/voice-entry", { signal }),
+    enabled: canSpeak,
     staleTime: Infinity,
     retry: false,
   });
   const [fallback, setFallback] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const language = availability.data?.language ?? "my-MM";
   const browser = useSpeechRecognition({
+    lang: language,
     onFinalTranscript: (text) => {
       setTranscript(text);
       setFallback(false);
@@ -86,7 +96,8 @@ export function useVoiceEntry({ onTranscript, onEntry, onBusyChange }: VoiceEntr
     supported: aiEnabled || browser.supported,
     listening,
     processing,
-    checking: canRecord && availability.isPending,
+    checking: canSpeak && availability.isPending,
+    example: examples[language],
     transcript: useAi ? transcript : browser.transcript || transcript,
     error: error ?? browser.error,
     start,

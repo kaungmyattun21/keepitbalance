@@ -7,11 +7,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   "no-speech": "Didn't catch that. Tap the microphone and try again.",
   "audio-capture": "No microphone was found.",
   network: "Speech recognition needs an internet connection.",
+  "language-not-supported":
+    "Your browser does not support speech recognition in this language. Try AI voice entry.",
 };
 
 function recognitionConstructor(): SpeechRecognitionConstructor | undefined {
   if (typeof window === "undefined") return undefined;
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
+}
+
+export function browserSpeechSupported() {
+  return Boolean(recognitionConstructor());
 }
 
 // Chrome on Android can repeat earlier words in each new result ("coffee", "coffee 85"),

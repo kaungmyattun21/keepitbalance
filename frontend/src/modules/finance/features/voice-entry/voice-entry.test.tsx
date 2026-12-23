@@ -71,7 +71,7 @@ function enableRecording() {
     configurable: true,
     value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: stopTrack }] })) },
   });
-  server.on("GET /api/v1/transactions/voice-entry", () => json(200, { enabled: true }));
+  server.on("GET /api/v1/transactions/voice-entry", () => json(200, { enabled: true, language: "my-MM" }));
 }
 
 function say(...results: string[]) {
@@ -104,6 +104,11 @@ function renderForm(transaction?: Transaction) {
 }
 
 async function speak(...results: string[]) {
+  await waitFor(() =>
+    expect((screen.getByRole("button", { name: "Speak transaction" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    ),
+  );
   await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
   say(...results);
 }
@@ -129,6 +134,7 @@ beforeEach(() => {
   ]);
   vi.stubGlobal("fetch", server.fetch);
   vi.stubGlobal("SpeechRecognition", FakeRecognition);
+  server.on("GET /api/v1/transactions/voice-entry", () => json(200, { enabled: false, language: "en-US" }));
   server.on("GET /api/v1/transactions/category-suggestion", () => json(200, { data: null }));
   server.on("POST /api/v1/transactions", async (request) => {
     const body = await request.json();
@@ -212,6 +218,11 @@ describe("voice entry in the transaction form", () => {
 
   it("shows a clear message when the microphone is blocked", async () => {
     renderForm();
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Speak transaction" }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
 
     act(() => {
@@ -290,8 +301,11 @@ describe("voice entry in the transaction form", () => {
     await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
     await userEvent.click(await screen.findByRole("button", { name: "Listening… tap to stop" }));
     expect((await screen.findByRole("alert")).textContent).toContain("browser dictation");
-    await speak("coffee 85 yesterday");
+    await speak("မနေ့က ကော်ဖီ ၈၅ ဘတ် ကုန်တယ်။");
+    expect(FakeRecognition.current?.lang).toBe("my-MM");
     expect(input("Amount").value).toBe("85");
+    expect(input("Date").value).toBe("2026-11-23");
+    expect(input("Note").value).toBe("ကော်ဖီ");
     expect(server.calls("POST /api/v1/transactions/voice-entry")).toHaveLength(1);
   });
 

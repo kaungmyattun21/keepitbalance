@@ -59,6 +59,26 @@ describe("parseQuickEntry", () => {
     expect(parse("refund 250 from shopee").type).toBe("income");
   });
 
+  it("reads Burmese numerals, currency labels and relative dates from browser dictation", () => {
+    expect(parse("မနေ့က ကော်ဖီ ၈၅ ဘတ် ကုန်တယ်။")).toEqual({
+      type: "expense",
+      amount: "85",
+      date: "2026-11-23",
+      note: "ကော်ဖီ",
+    });
+    expect(parse("ဒီနေ့ လစာ ၃၀,၀၀၀ ဘတ် ရတယ်")).toEqual({
+      type: "income",
+      amount: "30000",
+      date: today,
+      note: "လစာ",
+    });
+    expect(parse("လွန်ခဲ့တဲ့ ၃ ရက်က တက္ကစီ ၁၂၀ ဘတ်")).toMatchObject({
+      amount: "120",
+      date: "2026-11-21",
+      note: "တက္ကစီ",
+    });
+  });
+
   it("leaves out what it cannot find", () => {
     expect(parse("groceries")).toEqual({ note: "Groceries" });
     expect(parse("   ")).toEqual({});
