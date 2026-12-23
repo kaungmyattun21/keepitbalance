@@ -31,6 +31,9 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
     selectReceipt,
     applyReceiptDraft,
     applyVoiceEntry,
+    applyVoiceDraft,
+    voiceBusy,
+    setVoiceBusy,
   } = useTransactionForm(options);
   const { isSubmitting } = form.formState;
   const submitLabel = isEditing ? "Save changes" : "Add transaction";
@@ -44,13 +47,18 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
         <FieldGroup>
           <TransactionTypeField value={selectedType} onChange={changeType} />
           {!isEditing && (
-            <VoiceEntryButton disabled={isSubmitting} onTranscript={(text) => applyVoiceEntry(text)} />
+            <VoiceEntryButton
+              disabled={isSubmitting || receiptUploading}
+              onTranscript={applyVoiceEntry}
+              onEntry={applyVoiceDraft}
+              onBusyChange={setVoiceBusy}
+            />
           )}
           <TransactionReceiptField
             receiptId={receiptId}
             transactionId={options.transaction?.id}
             locked={Boolean(options.transaction?.receipt)}
-            disabled={isSubmitting}
+            disabled={isSubmitting || voiceBusy}
             onSelect={selectReceipt}
             onApply={applyReceiptDraft}
             onUploadingChange={setReceiptUploading}
@@ -89,7 +97,11 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
                 Cancel
               </Button>
             )}
-            <Button type="submit" className="sm:min-w-36" disabled={isSubmitting || receiptUploading}>
+            <Button
+              type="submit"
+              className="sm:min-w-36"
+              disabled={isSubmitting || receiptUploading || voiceBusy}
+            >
               {isSubmitting ? pendingLabel : submitLabel}
             </Button>
           </div>

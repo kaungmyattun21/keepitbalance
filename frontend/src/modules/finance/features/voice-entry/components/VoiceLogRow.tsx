@@ -1,25 +1,23 @@
 import type { ReactNode } from "react";
-import { Mic, Square, X } from "lucide-react";
+import { LoaderCircle, Mic, Square, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { useSpeechRecognition } from "../hooks/use-speech-recognition.ts";
+import { useVoiceEntry, type VoiceEntryCallbacks } from "../hooks/use-voice-entry.ts";
 
-type VoiceLogRowProps = {
+type VoiceLogRowProps = VoiceEntryCallbacks & {
   disabled?: boolean;
-  onTranscript: (text: string) => void;
   buttonClassName?: string;
   children: ReactNode;
 };
 
-export function VoiceLogRow({ disabled, onTranscript, buttonClassName, children }: VoiceLogRowProps) {
-  const { supported, listening, transcript, error, start, stop, clear } = useSpeechRecognition({
-    onFinalTranscript: onTranscript,
-  });
+export function VoiceLogRow({ disabled, buttonClassName, children, ...callbacks }: VoiceLogRowProps) {
+  const { supported, listening, processing, checking, transcript, error, start, stop, clear } =
+    useVoiceEntry(callbacks);
 
   return (
     <div className="grid min-w-0 gap-1.5">
       <div className="grid min-w-0 auto-cols-fr grid-flow-col gap-2">
-        {supported && (
+        {(supported || checking) && (
           <Button
             type="button"
             variant="outline"
@@ -27,12 +25,18 @@ export function VoiceLogRow({ disabled, onTranscript, buttonClassName, children 
               buttonClassName,
               "text-sapphire aria-pressed:bg-primary aria-pressed:text-primary-foreground",
             )}
-            disabled={disabled && !listening}
+            disabled={processing || checking || (disabled && !listening)}
             aria-pressed={listening}
             onClick={listening ? stop : start}
           >
-            {listening ? <Square aria-hidden /> : <Mic aria-hidden />}
-            {listening ? "Stop" : "Voice Log"}
+            {processing ? (
+              <LoaderCircle className="animate-spin" aria-hidden />
+            ) : listening ? (
+              <Square aria-hidden />
+            ) : (
+              <Mic aria-hidden />
+            )}
+            {processing ? "Processing…" : listening ? "Stop" : "Voice Log"}
           </Button>
         )}
         {children}
@@ -40,9 +44,15 @@ export function VoiceLogRow({ disabled, onTranscript, buttonClassName, children 
       {supported && (
         <div className="flex min-w-0 items-center justify-center gap-1 empty:hidden">
           <p role="status" className="min-w-0 text-center text-body break-words text-emerald empty:sr-only">
-            {transcript ? `“${transcript}”` : listening ? "Try “coffee 85 yesterday”." : ""}
+            {processing
+              ? "Processing voice…"
+              : transcript
+                ? `“${transcript}”`
+                : listening
+                  ? "Try “coffee 85 yesterday”."
+                  : ""}
           </p>
-          {!listening && (transcript || error) && (
+          {!listening && !processing && (transcript || error) && (
             <Button
               type="button"
               variant="ghost"

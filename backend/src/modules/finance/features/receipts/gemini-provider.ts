@@ -1,11 +1,12 @@
 import { receiptDraftSchema, type ReceiptDraft } from "@keepitbalance/shared/receipts";
 import sharp from "sharp";
 import { z } from "zod";
+import { generateGeminiJson, type GeminiConfig } from "../../../../shared/gemini.ts";
 import { RECEIPT_MAX_PIXELS } from "./image.ts";
 import { isBankSlip } from "./receipt-merchant.ts";
 import { parseReceipt } from "./receipt-parser.ts";
 
-export type GeminiReceiptConfig = { apiKey: string; model: string };
+export type GeminiReceiptConfig = GeminiConfig;
 export type ReceiptExtraction = { rawText: string; draft: ReceiptDraft };
 
 const extractionSchema = z.strictObject({
@@ -14,21 +15,6 @@ const extractionSchema = z.strictObject({
   merchant: z.string().nullable(),
   date: z.string().nullable(),
   total: z.string().nullable(),
-});
-
-const { $schema: _schema, ...responseJsonSchema } = z.toJSONSchema(extractionSchema, { target: "draft-7" });
-
-const responseSchema = z.object({
-  candidates: z
-    .array(
-      z.object({
-        finishReason: z.literal("STOP"),
-        content: z.object({
-          parts: z.array(z.object({ text: z.string().optional(), thought: z.boolean().optional() })),
-        }),
-      }),
-    )
-    .min(1),
 });
 
 const instructions = `Extract transaction details from this single English or Thai receipt or bank transfer slip.
@@ -58,38 +44,16 @@ export async function extractGeminiReceipt(
     .toBuffer();
   requestSignal.throwIfAborted();
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+  const extraction = await generateGeminiJson(
+    { apiKey, model },
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      redirect: "error",
-      signal: requestSignal,
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: instructions },
-              { inlineData: { mimeType: "image/jpeg", data: prepared.toString("base64") } },
-            ],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseJsonSchema,
-          maxOutputTokens: 8192,
-        },
-      }),
+      instructions,
+      media: { mimeType: "image/jpeg", data: prepared.toString("base64") },
+      schema: extractionSchema,
+      maxOutputTokens: 8192,
     },
+    requestSignal,
   );
-  if (!response.ok) throw new Error(`Gemini extraction failed (HTTP ${response.status})`);
-
-  const result = responseSchema.parse(await response.json());
-  requestSignal.throwIfAborted();
-  const text = result.candidates[0]!.content.parts.filter((part) => !part.thought)
-    .map((part) => part.text ?? "")
-    .join("");
-  const extraction = extractionSchema.parse(JSON.parse(text));
   const rawText = extraction.rawText.trim().slice(0, 40_000);
   if (!rawText) throw new Error("Gemini returned no readable receipt text");
 

@@ -24,6 +24,7 @@ const envSchema = z
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
     RECEIPT_OCR_PROVIDER: z.enum(["tesseract", "gemini"]).default("tesseract"),
+    VOICE_ENTRY_PROVIDER: z.enum(["browser", "gemini"]).optional(),
     GEMINI_API_KEY: optional,
     GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.5-flash-lite"),
   })
@@ -33,6 +34,10 @@ const envSchema = z
   })
   .refine((env) => env.RECEIPT_OCR_PROVIDER !== "gemini" || Boolean(env.GEMINI_API_KEY?.trim()), {
     message: "Set GEMINI_API_KEY to use Gemini receipt extraction",
+    path: ["GEMINI_API_KEY"],
+  })
+  .refine((env) => env.VOICE_ENTRY_PROVIDER !== "gemini" || Boolean(env.GEMINI_API_KEY?.trim()), {
+    message: "Set GEMINI_API_KEY to use Gemini voice entry",
     path: ["GEMINI_API_KEY"],
   });
 
@@ -44,6 +49,9 @@ if (!parsed.success) {
 }
 
 const env = parsed.data;
+const gemini = env.GEMINI_API_KEY?.trim()
+  ? { apiKey: env.GEMINI_API_KEY.trim(), model: env.GEMINI_MODEL }
+  : undefined;
 
 export const config = {
   env: env.NODE_ENV,
@@ -53,11 +61,9 @@ export const config = {
   trustedProxies: env.TRUSTED_PROXIES,
   webUrl: env.WEB_URL,
   receipts: {
-    gemini:
-      env.RECEIPT_OCR_PROVIDER === "gemini" && env.GEMINI_API_KEY
-        ? { apiKey: env.GEMINI_API_KEY.trim(), model: env.GEMINI_MODEL }
-        : undefined,
+    gemini: env.RECEIPT_OCR_PROVIDER === "gemini" ? gemini : undefined,
   },
+  voice: { gemini: env.VOICE_ENTRY_PROVIDER === "browser" ? undefined : gemini },
   auth: {
     url: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,

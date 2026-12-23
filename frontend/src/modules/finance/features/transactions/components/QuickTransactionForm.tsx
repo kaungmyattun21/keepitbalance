@@ -48,6 +48,9 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
     receiptId,
     selectReceipt,
     applyVoiceEntry,
+    applyVoiceDraft,
+    voiceBusy,
+    setVoiceBusy,
     setReceiptUploading,
   } = useQuickTransactionForm({ categories, today, onSaved });
   const income = selectedType === "income";
@@ -125,9 +128,15 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               <FieldError errors={[errors.note]} />
             </div>
             {dateShown && <TextField control={form.control} name="date" label="Date" type="date" />}
-            <VoiceLogRow disabled={pending} onTranscript={applyVoiceEntry} buttonClassName={actionButton}>
+            <VoiceLogRow
+              disabled={pending}
+              onTranscript={applyVoiceEntry}
+              onEntry={applyVoiceDraft}
+              onBusyChange={setVoiceBusy}
+              buttonClassName={actionButton}
+            >
               <ScanReceiptButton
-                disabled={pending}
+                disabled={pending || voiceBusy}
                 onFile={receiptScan.scan}
                 className={cn(actionButton, "text-emerald")}
               />
@@ -188,7 +197,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
           )}
           <Button
             type="submit"
-            disabled={pending}
+            disabled={pending || voiceBusy}
             className="h-13 w-full rounded-xl text-base font-semibold [@media(max-height:760px)]:h-11"
           >
             {saving

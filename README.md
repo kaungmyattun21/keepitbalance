@@ -30,9 +30,10 @@ Health module were removed to focus on finance.
 
 - Income and expense tracking, category groups, budgets, recurring bills and a quick-log keypad
 - Receipt uploads run English/Thai extraction in a durable background job, with optional Gemini vision and editable review before creating an expense
-- Voice entry in the transaction forms: say "coffee 85 yesterday" to fill amount, date, note and type. It uses the
-  browser's speech recognition (English, hidden where unsupported), suggests the category last used for the same note,
-  and never overwrites fields you typed yourself
+- Voice entry in the transaction forms: say "coffee 85 yesterday" to fill amount, date, note and type. With a Gemini
+  API key, the app records a short audio clip and extracts multilingual transaction details with Gemini Flash-Lite.
+  Browser speech recognition and the local text parser remain available as a fallback. The form prefers a previously
+  used category for the note and preserves manually edited fields.
 
 ## Tech Stack
 
@@ -144,6 +145,19 @@ to use local recognition exclusively (the default). The API key lives in the bac
 Gemini is a third-party cloud service. Use anonymized receipt images when evaluating the free tier
 and review [Google's data terms](https://ai.google.dev/gemini-api/terms) before processing personal financial documents.
 
+### AI voice entry
+
+When `GEMINI_API_KEY` is set, the same model is available in the quick-entry and add-transaction forms.
+Tap the microphone, speak a transaction, and tap again to stop. The browser records up to 30 seconds
+and 1 MiB of audio. The backend requests a transcript and structured transaction draft from Gemini
+using the user's time zone for relative dates. Review the populated details before saving.
+
+Compatible browsers use MediaRecorder. If recording is unsupported or Gemini is unavailable,
+browser speech recognition is available where supported. If an AI attempt fails, tap the microphone
+again to dictate using the browser. Set `VOICE_ENTRY_PROVIDER=browser` to use browser recognition
+exclusively. Voice recordings share the receipt feature's Gemini quota and are sent to Google for
+processing, so use synthetic or anonymized examples when evaluating the free tier.
+
 ```text
 Browser uploads an image
   → Express validates it with Zod and Sharp
@@ -223,7 +237,8 @@ for this first version; moving them to object storage can be a separate change.
 
 JSON API bodies and all authentication bodies are limited to 100 KiB, including streamed/chunked
 requests. Receipt endpoints allow 7 MiB JSON bodies for images limited to 5 MiB
-and 20 megapixels. Larger bodies return `413`; compressed request bodies are unsupported
+and 20 megapixels. The voice-entry endpoint allows 1,400 KiB JSON bodies for audio limited to 1 MiB.
+Larger bodies return `413`; compressed request bodies are unsupported
 and return `415`.
 
 `TRUSTED_PROXIES` defaults to empty: client addresses come from the TCP connection, and client-supplied

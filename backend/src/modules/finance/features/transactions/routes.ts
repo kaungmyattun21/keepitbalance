@@ -10,8 +10,10 @@ import { Router } from "express";
 import { requireAuth } from "../../../auth/index.ts";
 import { validate } from "../../../../shared/middleware/validate.ts";
 import * as controller from "./controller.ts";
+import { voiceEntryRoutes } from "../voice-entry/routes.ts";
 
 export const transactionRoutes = Router();
+transactionRoutes.use("/voice-entry", voiceEntryRoutes);
 
 transactionRoutes.get(
   "/",
