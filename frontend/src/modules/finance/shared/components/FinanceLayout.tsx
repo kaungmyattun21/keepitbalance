@@ -1,15 +1,15 @@
 import { Link, Outlet, useLocation, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
-const CATEGORY_LINK_PATHS = ["/finance/transactions", "/finance/budgets", "/finance/bills"];
+const CATEGORY_LINK_PATHS = ["/transactions", "/budgets", "/bills"];
 
 export function FinanceLayout() {
   const { pathname, search } = useLocation();
   const [params] = useSearchParams();
   const month = params.get("month");
-  const overview = month ? `/finance?${new URLSearchParams({ month })}` : "/finance";
-  const path = pathname.replace(/\/$/, "");
-  const showBack = path !== "/finance";
+  const overview = month ? `/?${new URLSearchParams({ month })}` : "/";
+  const path = pathname.replace(/\/$/, "") || "/";
+  const showBack = path !== "/";
   const showManageCategories = CATEGORY_LINK_PATHS.includes(path);
   return (
     <div className="@container/finance flex w-full min-w-0 flex-col gap-4 sm:gap-8">
@@ -27,7 +27,7 @@ export function FinanceLayout() {
           {showManageCategories && (
             <Link
               className="ml-auto text-sm underline underline-offset-4"
-              to="/finance/categories"
+              to="/categories"
               state={{ returnTo: pathname + search }}
             >
               Manage categories

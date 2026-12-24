@@ -48,7 +48,7 @@ const routes: RouteObject[] = [
 
 const server = createFetchMock();
 
-function renderFinance(path = "/finance/transactions") {
+function renderFinance(path = "/transactions") {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={queryClient}>
@@ -375,19 +375,19 @@ describe("transaction list", () => {
 
 describe("finance sections", () => {
   it("opens finance pages from overview cards and preserves the selected month", async () => {
-    renderFinance("/finance?month=2026-09");
+    renderFinance("/?month=2026-09");
     const shortcuts = within(await screen.findByRole("navigation", { name: "Finance shortcuts" }));
     expect(shortcuts.getByRole("link", { name: "Transactions" }).getAttribute("href")).toBe(
-      "/finance/transactions?month=2026-09",
+      "/transactions?month=2026-09",
     );
     expect(shortcuts.getByRole("link", { name: "Budgets" }).getAttribute("href")).toBe(
-      "/finance/budgets?month=2026-09",
+      "/budgets?month=2026-09",
     );
-    expect(shortcuts.getByRole("link", { name: "Bills" }).getAttribute("href")).toBe("/finance/bills");
+    expect(shortcuts.getByRole("link", { name: "Bills" }).getAttribute("href")).toBe("/bills");
     await userEvent.click(shortcuts.getByRole("link", { name: "Transactions" }));
     expect(await screen.findByRole("region", { name: "Transactions" })).toBeTruthy();
     const back = await screen.findByRole("link", { name: "Finance overview" });
-    expect(back.getAttribute("href")).toBe("/finance?month=2026-09");
+    expect(back.getAttribute("href")).toBe("/?month=2026-09");
     await userEvent.click(back);
     expect(await screen.findByRole("region", { name: "Monthly balance" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Finance shortcuts" })).toBeTruthy();
@@ -407,14 +407,14 @@ describe("finance sections", () => {
         ],
       }),
     );
-    renderFinance("/finance");
+    renderFinance("/");
 
     expect(await screen.findByRole("heading", { name: `${formatMonth(thisMonth)} overview` })).toBeTruthy();
     const hero = within(screen.getByRole("region", { name: "Monthly balance" }));
     expect(hero.getByText("Net this month")).toBeTruthy();
     expect(hero.getByText("−250.50", { selector: ".sr-only" })).toBeTruthy();
     expect(hero.getByRole("link", { name: "Set budget" }).getAttribute("href")).toBe(
-      `/finance/budgets?month=${thisMonth}`,
+      `/budgets?month=${thisMonth}`,
     );
 
     const spending = within(screen.getByRole("region", { name: "Spending by category" }));
@@ -448,7 +448,7 @@ describe("finance sections", () => {
     server.on("GET /api/v1/budgets", () =>
       json(200, { ...monthlyBudgetsResponse(thisMonth), totalBudget: "1000.00", totalSpent: "400.00" }),
     );
-    renderFinance("/finance");
+    renderFinance("/");
 
     const upcoming = within(await screen.findByRole("region", { name: "Upcoming bills" }));
     expect(upcoming.getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual([
@@ -458,18 +458,18 @@ describe("finance sections", () => {
     expect(upcoming.getByText("Due today")).toBeTruthy();
     expect(upcoming.getByText(/days overdue/)).toBeTruthy();
     expect(upcoming.getByText("More than what's left in this month's budget.")).toBeTruthy();
-    expect(upcoming.getByRole("link", { name: "All bills" }).getAttribute("href")).toBe("/finance/bills");
+    expect(upcoming.getByRole("link", { name: "All bills" }).getAttribute("href")).toBe("/bills");
     const hero = within(screen.getByRole("region", { name: "Monthly balance" }));
     expect(hero.getByText(/a day for the \d+ days left|left to spend today/)).toBeTruthy();
   });
 
   it("invites adding bills when none exist", async () => {
-    renderFinance("/finance");
+    renderFinance("/");
     const upcoming = within(await screen.findByRole("region", { name: "Upcoming bills" }));
     expect(upcoming.getByText("No recurring bills yet.")).toBeTruthy();
-    expect(upcoming.getByRole("link", { name: "Add a bill" }).getAttribute("href")).toBe("/finance/bills");
+    expect(upcoming.getByRole("link", { name: "Add a bill" }).getAttribute("href")).toBe("/bills");
     expect(screen.getByRole("link", { name: "Record transaction" }).getAttribute("href")).toBe(
-      `/finance/transactions?month=${thisMonth}`,
+      `/transactions?month=${thisMonth}`,
     );
   });
 });
@@ -479,7 +479,7 @@ describe("budgets", () => {
     within(await screen.findByRole("dialog", { name: "Set up your monthly budgets" }));
 
   it("opens a setup form on the first visit, with expense categories only", async () => {
-    renderFinance("/finance/budgets");
+    renderFinance("/budgets");
     const form = await budgetForm();
 
     expect(form.getByRole("checkbox", { name: "Groceries" })).toBeTruthy();
@@ -496,7 +496,7 @@ describe("budgets", () => {
       );
       return json(200, monthlyBudgetsResponse(thisMonth));
     });
-    renderFinance("/finance/budgets");
+    renderFinance("/budgets");
     const form = await budgetForm();
 
     await userEvent.type(form.getByLabelText("Monthly budget for Groceries"), "412.3");
@@ -518,7 +518,7 @@ describe("budgets", () => {
   });
 
   it("asks for an amount when a category is ticked without one", async () => {
-    renderFinance("/finance/budgets");
+    renderFinance("/budgets");
     const form = await budgetForm();
 
     await userEvent.click(form.getByRole("checkbox", { name: "Groceries" }));
@@ -530,7 +530,7 @@ describe("budgets", () => {
   });
 
   it("can be skipped, then set up from the empty state", async () => {
-    renderFinance("/finance/budgets");
+    renderFinance("/budgets");
     const form = await budgetForm();
 
     await userEvent.click(form.getByRole("button", { name: "Skip for now" }));
@@ -550,7 +550,7 @@ describe("budgets", () => {
       storedBudgets = budgets.length === 0 ? [] : storedBudgets;
       return json(200, monthlyBudgetsResponse(thisMonth));
     });
-    renderFinance("/finance/budgets");
+    renderFinance("/budgets");
 
     const list = within(await screen.findByRole("region", { name: "Monthly budgets" }));
     expect(list.getByText("30.20 remaining")).toBeTruthy();
@@ -581,7 +581,7 @@ describe("budgets", () => {
       );
       return json(200, monthlyBudgetsResponse(thisMonth));
     });
-    renderFinance("/finance/budgets");
+    renderFinance("/budgets");
     await userEvent.click(await screen.findByRole("button", { name: "Manage budgets" }));
     const form = within(await screen.findByRole("dialog", { name: "Manage budgets" }));
     const amount = form.getByLabelText("Monthly budget for Groceries");
@@ -613,7 +613,7 @@ describe("budgets", () => {
         storedBudgets = [];
         return json(200, monthlyBudgetsResponse(thisMonth));
       });
-      renderFinance("/finance/budgets");
+      renderFinance("/budgets");
       await userEvent.click(await screen.findByRole("button", { name: "Manage budgets" }));
       const form = within(await screen.findByRole("dialog", { name: "Manage budgets" }));
       if (method === "clear fields") {
@@ -638,7 +638,7 @@ describe("budgets", () => {
 
   it("dismisses the drawer with Escape, restores focus, and discards unsaved changes", async () => {
     storedBudgets = [budgetFixture(groceries, "420.00", "20.00")];
-    renderFinance("/finance/budgets");
+    renderFinance("/budgets");
     const trigger = await screen.findByRole("button", { name: "Manage budgets" });
     await userEvent.click(trigger);
     let drawer = within(await screen.findByRole("dialog", { name: "Manage budgets" }));
@@ -665,19 +665,19 @@ describe("budgets", () => {
       budgetFixture(transport, "100.00", "112.50"),
       budgetFixture(coffee, "100.00", "40.00"),
     ];
-    renderFinance("/finance");
+    renderFinance("/");
 
     const highlights = within(await screen.findByRole("region", { name: "Budgets" }));
     const names = highlights.getAllByRole("listitem").map((item) => item.querySelector("span")?.textContent);
     expect(names).toEqual(["Transport", "Groceries"]);
     expect(highlights.getByRole("link", { name: "All budgets" }).getAttribute("href")).toBe(
-      `/finance/budgets?month=${thisMonth}`,
+      `/budgets?month=${thisMonth}`,
     );
   });
 
   it("reassures when every budget is on track", async () => {
     storedBudgets = [budgetFixture(groceries, "420.00", "20.00")];
-    renderFinance("/finance");
+    renderFinance("/");
     const highlights = within(await screen.findByRole("region", { name: "Budgets" }));
     expect(highlights.getByText("All budgets on track")).toBeTruthy();
     expect(highlights.queryByRole("listitem")).toBeNull();
@@ -708,10 +708,10 @@ describe("category management", () => {
 
   it("returns to the selected budget month from category management", async () => {
     storedBudgets = [budgetFixture(groceries, "420.00", "20.00")];
-    renderFinance("/finance/budgets?month=2026-09");
+    renderFinance("/budgets?month=2026-09");
     await userEvent.click(await screen.findByRole("link", { name: "Manage categories" }));
     const back = await screen.findByRole("link", { name: "Back to budgets" });
-    expect(back.getAttribute("href")).toBe("/finance/budgets?month=2026-09");
+    expect(back.getAttribute("href")).toBe("/budgets?month=2026-09");
     await userEvent.click(back);
     expect(await screen.findByRole("region", { name: "Monthly budgets" })).toBeTruthy();
     expect(screen.getByText(formatMonth("2026-09"))).toBeTruthy();
@@ -729,7 +729,7 @@ describe("category management", () => {
       );
       return json(201, input);
     });
-    renderFinance("/finance/categories");
+    renderFinance("/categories");
     await userEvent.click(await screen.findByRole("button", { name: "Add group" }));
     await userEvent.type(screen.getByLabelText("Group name"), " Travel ");
     await userEvent.click(screen.getByRole("button", { name: "Save group" }));
@@ -768,7 +768,7 @@ describe("category management", () => {
       return json(200, { ...groceries, ...(await request.json()) });
     });
     queryClient.setQueryData(["finance", "budgets", thisMonth], monthlyBudgetsResponse(thisMonth));
-    renderFinance("/finance/categories");
+    renderFinance("/categories");
     await userEvent.click(await screen.findByRole("button", { name: "Edit Groceries" }));
     const select = screen.getByLabelText("Group");
     await userEvent.click(select);
@@ -812,7 +812,7 @@ describe("category management", () => {
       created = { ...created!, ...values };
       return json(200, created);
     });
-    renderFinance("/finance/categories");
+    renderFinance("/categories");
     const group = within(await screen.findByRole("region", { name: "Essentials" }));
     await userEvent.click(group.getByRole("button", { name: "Add category" }));
     expect(screen.getByRole("button", { name: "Automatic icon" }).getAttribute("aria-pressed")).toBe("true");
@@ -836,7 +836,7 @@ describe("category management", () => {
         error: { code: "CATEGORY_IN_USE", message: "This category is used by transactions or budgets." },
       }),
     );
-    renderFinance("/finance/categories");
+    renderFinance("/categories");
     await userEvent.click(await screen.findByRole("button", { name: "Delete Groceries" }));
     expect(await screen.findByText("This category is used by transactions or budgets.")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Essentials" })).getByText("Groceries")).toBeTruthy();
@@ -871,7 +871,7 @@ describe("recurring bills", () => {
         ],
       }),
     );
-    renderFinance("/finance/bills");
+    renderFinance("/bills");
     expect(
       within(await screen.findByRole("region", { name: "Overdue" })).getByText("Overdue internet"),
     ).toBeTruthy();
@@ -899,7 +899,7 @@ describe("recurring bills", () => {
         ],
       }),
     );
-    renderFinance("/finance/bills");
+    renderFinance("/bills");
     const paid = within(await screen.findByRole("region", { name: "Paid" }));
     expect(paid.getByText("Paid subscription")).toBeTruthy();
     expect(paid.getByText(/1 bill paid · next payments scheduled/)).toBeTruthy();
@@ -921,7 +921,7 @@ describe("recurring bills", () => {
       server.on("GET /api/v1/bills", () => json(200, { data: [bill] }));
       return json(201, bill);
     });
-    renderFinance("/finance/bills");
+    renderFinance("/bills");
     await userEvent.click(await screen.findByRole("button", { name: "Add bill" }));
     const drawer = within(await screen.findByRole("dialog", { name: "Add bill" }));
     await userEvent.type(drawer.getByLabelText("Bill name"), " Internet ");
@@ -950,7 +950,7 @@ describe("recurring bills", () => {
     server.on(`PUT /api/v1/bills/${bill.id}`, async (request) =>
       json(200, { ...bill, ...(await request.json()) }),
     );
-    renderFinance("/finance/bills");
+    renderFinance("/bills");
     await userEvent.click(await screen.findByRole("button", { name: "Edit Internet" }));
     const drawer = within(await screen.findByRole("dialog", { name: "Edit bill" }));
     expect((drawer.getByLabelText("Expected amount") as HTMLInputElement).value).toBe("42.50");
@@ -977,7 +977,7 @@ describe("recurring bills", () => {
     });
     queryClient.setQueryData(["finance", "budgets", thisMonth], monthlyBudgetsResponse(thisMonth));
     queryClient.setQueryData(["finance", "transactions", "summary", thisMonth], {});
-    renderFinance("/finance/bills");
+    renderFinance("/bills");
     await userEvent.click(await screen.findByRole("button", { name: "Mark Internet paid" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Mark bill paid" }));
     await userEvent.clear(dialog.getByLabelText("Amount paid"));
@@ -1009,7 +1009,7 @@ describe("recurring bills", () => {
     server.on(`POST /api/v1/bills/${bill.id}/payments`, () =>
       json(409, { error: { code: "BILL_CHANGED", message: "This bill was already paid." } }),
     );
-    renderFinance("/finance/bills");
+    renderFinance("/bills");
     await userEvent.click(await screen.findByRole("button", { name: "Mark Internet paid" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Mark bill paid" }));
     await userEvent.click(dialog.getByRole("button", { name: "Record payment" }));
@@ -1024,7 +1024,7 @@ describe("recurring bills", () => {
       server.on("GET /api/v1/bills", () => json(200, { data: [] }));
       return new Response(null, { status: 204 });
     });
-    renderFinance("/finance/bills");
+    renderFinance("/bills");
     await userEvent.click(await screen.findByRole("link", { name: "Manage categories" }));
     await userEvent.click(await screen.findByRole("link", { name: "Back to bills" }));
     await userEvent.click(await screen.findByRole("button", { name: "Delete Internet" }));

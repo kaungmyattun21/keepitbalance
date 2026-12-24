@@ -1,4 +1,4 @@
-import { redirect, type RouteObject } from "react-router";
+import { replace, type LoaderFunctionArgs, type RouteObject } from "react-router";
 import {
   AuthLayout,
   guestOnly,
@@ -24,8 +24,12 @@ export const routes: RouteObject[] = [
       {
         ErrorBoundary: RouteErrorBoundary,
         children: [
-          { index: true, loader: () => redirect("/finance") },
           financeRoute,
+          ...["", "transactions", "categories", "budgets", "bills"].map((page) => ({
+            path: page ? `finance/${page}` : "finance",
+            Component: PageLoader,
+            loader: ({ request }: LoaderFunctionArgs) => replace(`/${page}${new URL(request.url).search}`),
+          })),
           { path: "*", Component: NotFoundPage },
         ],
       },

@@ -6,9 +6,9 @@ export function FinanceShortcuts({ month }: { month: string }) {
     <nav aria-label="Finance shortcuts" className="md:hidden">
       <ul className="grid grid-cols-3 gap-3">
         {[
-          { label: "Transactions", to: `/finance/transactions?month=${month}`, icon: ArrowLeftRight },
-          { label: "Budgets", to: `/finance/budgets?month=${month}`, icon: ChartPie },
-          { label: "Bills", to: "/finance/bills", icon: CalendarClock },
+          { label: "Transactions", to: `/transactions?month=${month}`, icon: ArrowLeftRight },
+          { label: "Budgets", to: `/budgets?month=${month}`, icon: ChartPie },
+          { label: "Bills", to: "/bills", icon: CalendarClock },
         ].map(({ label, to, icon: Icon }) => (
           <li key={to} className="min-w-0">
             <Link

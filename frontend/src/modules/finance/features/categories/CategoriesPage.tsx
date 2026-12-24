@@ -11,13 +11,12 @@ export function CategoriesPage() {
   const location = useLocation();
   const requestedReturnTo: unknown = location.state?.returnTo;
   const returnTo =
-    typeof requestedReturnTo === "string" &&
-    /^\/finance\/(budgets|transactions|bills)(\?|$)/.test(requestedReturnTo)
+    typeof requestedReturnTo === "string" && /^\/(budgets|transactions|bills)(\?|$)/.test(requestedReturnTo)
       ? requestedReturnTo
-      : "/finance/budgets";
-  const returnLabel = returnTo.startsWith("/finance/transactions")
+      : "/budgets";
+  const returnLabel = returnTo.startsWith("/transactions")
     ? "Back to transactions"
-    : returnTo.startsWith("/finance/bills")
+    : returnTo.startsWith("/bills")
       ? "Back to bills"
       : "Back to budgets";
   const groups = useCategoryGroups();

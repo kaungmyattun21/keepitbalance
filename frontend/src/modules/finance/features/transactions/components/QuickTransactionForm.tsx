@@ -153,7 +153,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
             {typeCategories.length === 0 && (
               <p className="text-xs text-muted-foreground">
                 No categories for this type.{" "}
-                <Link className="text-emerald underline" to="/finance/categories" onClick={onSaved}>
+                <Link className="text-emerald underline" to="/categories" onClick={onSaved}>
                   Manage categories
                 </Link>
               </p>

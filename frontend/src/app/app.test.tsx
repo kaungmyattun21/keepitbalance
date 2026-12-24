@@ -73,11 +73,23 @@ describe("app shell", () => {
     const router = renderAt("/");
 
     expect(await findOverview()).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/finance");
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it.each([
+    ["/finance", "/", "Finance overview"],
+    ["/finance/budgets", "/budgets", "Budgets"],
+  ])("redirects bookmarks from %s and keeps the selected month", async (from, to, title) => {
+    server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
+    const router = renderAt(`${from}?month=2026-09`);
+
+    await waitFor(() => expect(document.title).toBe(`${title} · KeepItBalance`));
+    expect(router.state.location.pathname).toBe(to);
+    expect(router.state.location.search).toBe("?month=2026-09");
   });
 
   it("switches finance sections from the main navigation and marks the current one", async () => {
-    renderAt("/finance");
+    renderAt("/");
     await findOverview();
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     expect(nav.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
@@ -155,7 +167,7 @@ describe("authentication", () => {
     const router = renderAt("/login");
 
     expect(await findOverview()).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/finance");
+    expect(router.state.location.pathname).toBe("/");
   });
 });
 
@@ -259,7 +271,7 @@ describe("quick transaction log", () => {
       categoryId: expenseId,
       note: "Market trip",
     });
-    expect(router.state.location.pathname).toBe("/finance");
+    expect(router.state.location.pathname).toBe("/");
     expect(queryClient.getQueryState(["finance", "budgets", "2026-10"])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(["finance", "transactions", "summary", "2026-10"])?.isInvalidated).toBe(
       true,

@@ -57,7 +57,7 @@ export function SummaryStats({
   const elapsedShare = monthElapsedShare(summary.month, today);
   const { state, reason } = mascotMood(budget, elapsedShare);
   const sign = netCents < 0 ? "−" : netCents > 0 ? "+" : "";
-  const budgetsLink = `/finance/budgets?month=${summary.month}`;
+  const budgetsLink = `/budgets?month=${summary.month}`;
 
   return (
     <section aria-label="Monthly balance" className="flex min-w-0 flex-1 flex-col gap-3">
@@ -154,7 +154,7 @@ export function SummaryStats({
       </dl>
       <div className="hidden flex-wrap items-center gap-3 pt-1 md:flex">
         <Button asChild size="sm" variant="outline" className="px-4">
-          <Link to={`/finance/transactions?month=${summary.month}`}>
+          <Link to={`/transactions?month=${summary.month}`}>
             <Plus className="size-3.5" aria-hidden /> Record transaction
           </Link>
         </Button>

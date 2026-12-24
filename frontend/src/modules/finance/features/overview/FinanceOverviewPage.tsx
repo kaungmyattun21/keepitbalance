@@ -36,7 +36,7 @@ export function FinanceOverviewPage() {
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <MonthSwitcher month={month} onMonthChange={showMonth} />
           <Button asChild variant="outline" size="sm" className="hidden md:inline-flex">
-            <Link to={`/finance/transactions?month=${month}`}>
+            <Link to={`/transactions?month=${month}`}>
               Transactions
               <ArrowRight aria-hidden />
             </Link>
