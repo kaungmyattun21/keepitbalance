@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronUp, LayoutGrid } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import type { Category } from "@keepitbalance/shared/finance";
 import { FieldError } from "@/shared/components/ui/field";
@@ -9,7 +9,7 @@ import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 const COLLAPSED_SLOTS = 6;
 
 const tile =
-  "flex h-12 min-w-0 items-center gap-2 rounded-xl border px-2.5 text-left text-body font-semibold outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:opacity-50";
+  "flex h-12 min-w-0 dark:[@media(min-height:740px)]:h-[3.375rem] dark:[--tile-radius:1.125rem] items-center gap-1 rounded-(--tile-radius) [--tile-radius:var(--radius-2xl)] border px-1.5 min-[25rem]:gap-2 min-[25rem]:px-2.5 text-left text-body font-medium dark:font-semibold dark:min-[25rem]:text-sm outline-none transition-[scale,background-color,border-color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-95 disabled:opacity-50";
 
 type CategoryTilesProps = {
   categories: Category[];
@@ -50,10 +50,15 @@ export function CategoryTiles({ categories, value, onChange, error, disabled }: 
               value={category.id}
               className={cn(
                 tile,
-                "border-transparent bg-muted data-[state=on]:border-foreground data-[state=on]:bg-card",
+                "border-border bg-card text-card-foreground data-[state=on]:border-brand data-[state=on]:bg-brand-subtle dark:data-[state=on]:border-income",
               )}
             >
-              <CategoryIcon icon={category.icon} name={category.name} categoryId={category.id} />
+              <CategoryIcon
+                className="size-6 min-[25rem]:size-8 dark:size-7 dark:min-[25rem]:size-8"
+                icon={category.icon}
+                name={category.name}
+                categoryId={category.id}
+              />
               <span className="line-clamp-2 min-w-0 break-words">{category.name}</span>
             </ToggleGroup.Item>
           ))}
@@ -64,14 +69,31 @@ export function CategoryTiles({ categories, value, onChange, error, disabled }: 
             disabled={disabled}
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
-            className={cn(tile, "justify-center border-dashed border-border text-muted-foreground")}
-          >
-            {expanded ? (
-              <ChevronUp className="size-4" aria-hidden />
-            ) : (
-              <ChevronDown className="size-4" aria-hidden />
+            className={cn(
+              tile,
+              "relative justify-center border-transparent bg-muted/60 text-muted-foreground",
             )}
-            {expanded ? "Less" : "More"}
+          >
+            <svg
+              aria-hidden
+              className="pointer-events-none absolute inset-0 size-full overflow-visible fill-none stroke-muted-foreground/50"
+            >
+              <rect
+                width="100%"
+                height="100%"
+                className="[rx:calc(var(--tile-radius)-1px)]"
+                pathLength="100"
+                strokeDasharray="1 1"
+              />
+            </svg>
+            <span className="relative grid shrink-0 place-items-center dark:size-7 dark:before:absolute dark:before:inset-[7%] dark:before:rotate-45 dark:before:rounded-[25%] dark:before:bg-background/30 dark:min-[25rem]:size-8">
+              {expanded ? (
+                <ChevronUp className="relative size-4" aria-hidden />
+              ) : (
+                <LayoutGrid className="relative size-4" aria-hidden />
+              )}
+            </span>
+            {expanded ? "Less" : `More +${categories.length - visible.length}`}
           </button>
         )}
       </div>

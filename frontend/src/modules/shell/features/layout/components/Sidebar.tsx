@@ -17,7 +17,7 @@ export function Sidebar({ navItems }: { navItems: NavItem[] }) {
         collapsed ? "w-[4.5rem] items-center" : "w-60",
       )}
     >
-      <div className={cn("flex h-20 items-center", collapsed ? "justify-center" : "px-5")}>
+      <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-5")}>
         <Brand iconOnly={collapsed} />
       </div>
 

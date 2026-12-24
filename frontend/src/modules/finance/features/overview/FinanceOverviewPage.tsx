@@ -15,7 +15,7 @@ import { FinanceShortcuts } from "./components/FinanceShortcuts.tsx";
 import { SummaryStats } from "./components/SummaryStats.tsx";
 import { UpcomingBills } from "./components/UpcomingBills.tsx";
 import { heroFigure } from "./hero-figure.ts";
-import { useTransactionSummary } from "./hooks/use-transaction-summary.ts";
+import { useTransactionSummary } from "../../shared/hooks/use-transaction-summary.ts";
 
 export function FinanceOverviewPage() {
   const { month, showMonth } = useMonthParam();
@@ -46,7 +46,7 @@ export function FinanceOverviewPage() {
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 @4xl/finance:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <SummaryStats summary={summary} monthlyBudgets={monthlyBudgets} today={today} />
+          <SummaryStats key={month} summary={summary} monthlyBudgets={monthlyBudgets} today={today} />
           <FinanceShortcuts month={month} />
         </div>
         <UpcomingBills
@@ -56,7 +56,10 @@ export function FinanceOverviewPage() {
         />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 @4xl/finance:grid-cols-2">
+      <div
+        key={month}
+        className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 motion-safe:animate-content-fade @4xl/finance:grid-cols-2"
+      >
         <CategoryBreakdown
           title="Spending by category"
           emptyMessage="No expenses this month."

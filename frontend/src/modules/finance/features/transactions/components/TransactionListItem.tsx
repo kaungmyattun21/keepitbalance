@@ -7,54 +7,74 @@ import { cn } from "@/shared/lib/utils";
 
 type TransactionListItemProps = {
   transaction: Transaction;
+  highlight: boolean;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
   onView: (transaction: Transaction) => void;
 };
 
-export function TransactionListItem({ transaction, onEdit, onDelete, onView }: TransactionListItemProps) {
+export function TransactionListItem({
+  transaction,
+  highlight,
+  onEdit,
+  onDelete,
+  onView,
+}: TransactionListItemProps) {
   const isIncome = transaction.type === "income";
+  const note = transaction.note?.trim();
   const formattedDate = formatCalendarDate(transaction.date);
   const formattedAmount = formatMoney(transaction.amount);
-  const accessibleName = `${transaction.category.name}, ${formattedAmount} on ${formattedDate}`;
+  const details = `${transaction.category.name}, ${formattedAmount} on ${formattedDate}`;
+  const accessibleName = note ? `${details}, ${note}` : details;
 
   return (
-    <li className="flex min-h-[3.625rem] min-w-0 items-center gap-3 py-2 pr-2 pl-4">
-      <CategoryIcon
-        icon={transaction.category.icon}
-        name={transaction.category.name}
-        categoryId={transaction.category.id}
-        className="size-10"
-      />
-
+    <li
+      className={cn(
+        highlight && "motion-safe:animate-transaction-added",
+        "grid min-h-16 min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 py-3 @min-[32rem]/activity:min-h-[4.75rem] @min-[32rem]/activity:grid-cols-[minmax(0,1fr)_minmax(6rem,auto)_5rem] @min-[32rem]/activity:gap-3 @min-[32rem]/activity:px-5",
+      )}
+    >
       <button
         type="button"
-        className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring @min-[32rem]/activity:gap-3"
         aria-label={`View ${accessibleName}`}
         onClick={() => onView(transaction)}
       >
-        <p className="flex min-w-0 items-center gap-1.5 text-row">
-          <span className="min-w-0 truncate">{transaction.category.name}</span>
-          {transaction.receipt && (
-            <Paperclip
-              role="img"
-              aria-label="Receipt attached"
-              className="size-3.5 shrink-0 text-muted-foreground"
-            />
-          )}
-        </p>
-        {transaction.note && (
-          <p className="truncate text-caption text-muted-foreground">{transaction.note}</p>
-        )}
-      </button>
+        <CategoryIcon
+          icon={transaction.category.icon}
+          name={transaction.category.name}
+          categoryId={transaction.category.id}
+          className="hidden size-8 @xs/activity:inline-flex @min-[32rem]/activity:size-10"
+        />
 
-      <p className={cn("shrink-0 text-row", isIncome ? "text-income" : "text-expense")}>
+        <span className="min-w-0">
+          <span className="flex min-w-0 items-center gap-1.5 text-row">
+            <span className="min-w-0 truncate">{note || transaction.category.name}</span>
+            {transaction.receipt && (
+              <Paperclip
+                role="img"
+                aria-label="Receipt attached"
+                className="size-3.5 shrink-0 text-muted-foreground"
+              />
+            )}
+          </span>
+          {note && (
+            <span className="block truncate text-sm text-muted-foreground">{transaction.category.name}</span>
+          )}
+        </span>
+      </button>
+      <p
+        className={cn(
+          "max-w-[32cqi] min-w-0 text-right text-row wrap-anywhere",
+          isIncome ? "text-income" : "text-expense",
+        )}
+      >
         <span className="sr-only">{isIncome ? "Income" : "Expense"} </span>
         <span aria-hidden>{isIncome ? "+" : "−"}</span>
         {formattedAmount}
       </p>
 
-      <div className="flex shrink-0 items-center">
+      <div className="flex shrink-0 items-center @min-[32rem]/activity:gap-1 @min-[32rem]/activity:[&_button]:size-9">
         <Button
           variant="ghost"
           size="icon-sm"

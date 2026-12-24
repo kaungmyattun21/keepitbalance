@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReceiptDetail } from "@keepitbalance/shared/receipts";
 import type { Transaction } from "@keepitbalance/shared/finance";
+import { formatCalendarDate } from "@/shared/lib/format";
 import { createFetchMock, json } from "@/shared/test/fetch-mock";
 import { financeKeys } from "../../shared/query-keys.ts";
 import { TransactionForm } from "../transactions/components/TransactionForm.tsx";
@@ -110,6 +111,11 @@ describe("receipt in the transaction form", () => {
     await userEvent.type(screen.getByLabelText("Amount"), "12");
     await upload();
     await screen.findByRole("button", { name: "Use scanned details" });
+    expect(screen.getByText("Fresh Market")).toBeTruthy();
+    expect(screen.getByText(formatCalendarDate("2026-11-09"))).toBeTruthy();
+    expect(screen.getByText("$6.05")).toBeTruthy();
+    expect(screen.getByText("Check suggested details.")).toBeTruthy();
+    expect(screen.queryByText("TOTAL 6.05")).toBeNull();
     expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("12");
     await userEvent.click(screen.getByRole("button", { name: "Use scanned details" }));
     expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("6.05");
@@ -129,6 +135,16 @@ describe("receipt in the transaction form", () => {
     });
     expect(server.calls(`POST /api/v1/receipts/${id}/confirm`)).toHaveLength(0);
     expect(screen.queryByAltText("Attached receipt")).toBeNull();
+  });
+
+  it("marks missing fields and offers a rescan when nothing was detected", async () => {
+    receipt.draft = { merchant: null, date: null, total: null, warnings: ["Enter the total."] };
+    renderForm();
+    await upload();
+    expect(await screen.findByText("Enter the total.")).toBeTruthy();
+    expect(screen.getAllByText("Not detected")).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "Use scanned details" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Scan again" })).toBeTruthy();
   });
 
   it("saves manually entered values without waiting for OCR", async () => {

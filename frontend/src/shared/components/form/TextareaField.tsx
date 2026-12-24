@@ -9,6 +9,7 @@ type TextareaFieldProps<T extends FieldValues> = {
   name: Path<T>;
   label: string;
   maxLength?: number;
+  optional?: boolean;
   description?: string;
 };
 
@@ -16,6 +17,7 @@ export function TextareaField<T extends FieldValues>({
   control,
   name,
   label,
+  optional,
   maxLength,
   description,
 }: TextareaFieldProps<T>) {
@@ -33,7 +35,10 @@ export function TextareaField<T extends FieldValues>({
         });
         return (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
+            <div className="flex items-center gap-2">
+              <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
+              {optional && <span className="text-xs text-muted-foreground">(optional)</span>}
+            </div>
             <Textarea
               {...field}
               id={fieldId}
