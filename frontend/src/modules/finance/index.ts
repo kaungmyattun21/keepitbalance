@@ -48,7 +48,7 @@ export const financeRoute: RouteObject = {
   Component: FinanceLayout,
   children: [
     { index: true, lazy: lazyFinanceOverviewPage },
-    { path: "transactions", lazy: lazyTransactionsPage },
+    { path: "transactions", lazy: lazyTransactionsPage, handle: "inlineHeader" },
     { path: "categories", lazy: lazyCategoriesPage },
     { path: "budgets", lazy: lazyBudgetsPage },
     { path: "bills", lazy: lazyBillsPage },

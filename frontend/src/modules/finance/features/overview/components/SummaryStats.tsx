@@ -60,8 +60,11 @@ export function SummaryStats({
   const budgetsLink = `/budgets?month=${summary.month}`;
 
   return (
-    <section aria-label="Monthly balance" className="flex min-w-0 flex-1 flex-col gap-3">
-      <Card className="animate-rise gap-5 p-5 sm:p-6">
+    <section
+      aria-label="Monthly balance"
+      className="flex min-w-0 flex-1 flex-col gap-3 motion-safe:animate-content-fade"
+    >
+      <Card className="gap-5 p-5 sm:p-6">
         <div className="flex min-w-0 items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-body text-muted-foreground">Net this month</p>
@@ -134,12 +137,8 @@ export function SummaryStats({
             color: "text-expense",
             tint: "bg-expense-subtle",
           },
-        ].map(({ label, amount, icon: Icon, color, tint }, index) => (
-          <Card
-            key={label}
-            className="min-h-24 animate-rise justify-between gap-0 p-4 sm:min-h-28 sm:p-5"
-            style={{ animationDelay: `${(index + 1) * 60}ms` }}
-          >
+        ].map(({ label, amount, icon: Icon, color, tint }) => (
+          <Card key={label} className="min-h-24 justify-between gap-0 p-4 sm:min-h-28 sm:p-5">
             <dt className="mb-1 flex items-center gap-2 text-body text-muted-foreground">
               <span className={cn("grid size-5 shrink-0 place-items-center rounded-full", tint, color)}>
                 <Icon className="size-3" aria-hidden />

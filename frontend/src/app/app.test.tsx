@@ -6,10 +6,12 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { todayIn } from "@keepitbalance/shared/dates";
+import { formatCalendarDate } from "@/shared/lib/format";
 import { api, setUnauthorizedHandler } from "@/shared/lib/api";
 import { queryClient } from "@/shared/lib/query-client";
 import { createFetchMock, json } from "@/shared/test/fetch-mock";
 import { sessionFixture } from "@/shared/test/session-fixture";
+import { Toaster } from "@/modules/shell";
 import { routes } from "./routes.ts";
 import { redirectToLoginOnSessionExpiry } from "./session-expiry.ts";
 
@@ -33,6 +35,7 @@ function renderAt(path: string) {
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={memoryRouter} />
+      <Toaster />
     </QueryClientProvider>,
   );
   return memoryRouter;
@@ -78,7 +81,7 @@ describe("app shell", () => {
 
   it.each([
     ["/finance", "/", "Finance overview"],
-    ["/finance/budgets", "/budgets", "Budgets"],
+    ["/budgets", "/budgets", "Budgets"],
   ])("redirects bookmarks from %s and keeps the selected month", async (from, to, title) => {
     server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
     const router = renderAt(`${from}?month=2026-09`);
@@ -225,7 +228,7 @@ describe("quick transaction log", () => {
     );
   });
   async function openLog() {
-    await findOverview();
+    await screen.findByRole("button", { name: "Log transaction" });
     const nav = within(document.querySelector('[data-slot="bottom-navigation"]') as HTMLElement);
     const trigger = nav.getByRole("button", { name: "Log transaction" });
     await userEvent.click(trigger);
@@ -236,6 +239,24 @@ describe("quick transaction log", () => {
   async function chooseCategory(option: string) {
     await userEvent.click(screen.getByRole("radio", { name: option }));
   }
+  it.each([
+    ["/?month=2026-09", "Back to overview"],
+    ["/transactions?month=2026-09&page=2", "Back to transactions"],
+  ])("returns to %s after managing categories from Quick Entry", async (path, label) => {
+    server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
+    server.on("GET /api/v1/categories", () => json(200, { data: [] }));
+    server.on("GET /api/v1/transactions", () =>
+      json(200, { data: [], page: 2, total: 0, totalPages: 0, pageSize: 20 }),
+    );
+    const router = renderAt(path);
+    const { drawer } = await openLog();
+    await userEvent.click(drawer.getByRole("link", { name: "Manage categories" }));
+    await userEvent.click(await screen.findByRole("link", { name: label }));
+    await waitFor(() => {
+      const { pathname, search } = router.state.location;
+      expect(pathname + search).toBe(path);
+    });
+  });
   it("logs from the center button without leaving the screen and refreshes finance totals", async () => {
     const router = renderAt("/");
     await findOverview();
@@ -264,6 +285,7 @@ describe("quick transaction log", () => {
 
     await userEvent.click(drawer.getByRole("button", { name: "Save Expense -$123.45" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
+    expect(await screen.findByText("Expense of 123.45 added to Groceries.")).toBeTruthy();
     expect(await server.calls("POST /api/v1/transactions")[0]!.json()).toEqual({
       type: "expense",
       amount: "123.45",
@@ -277,6 +299,33 @@ describe("quick transaction log", () => {
       true,
     );
     expect(document.activeElement).toBe(trigger);
+  });
+  it("keeps a picked date through a type change and submits it with the transaction", async () => {
+    renderAt("/");
+    const { drawer } = await openLog();
+    const date = drawer.getByRole("button", { name: "Date" }) as HTMLButtonElement;
+    const today = todayIn("Asia/Yangon");
+    expect(date.value).toBe(today);
+    expect(date.textContent).toBe("Today");
+    await userEvent.click(date);
+    await screen.findByRole("grid", {}, { timeout: 3000 });
+    await userEvent.keyboard("{ArrowLeft}{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Choose date" })).toBeNull());
+
+    const yesterday = new Date(today);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    const chosen = yesterday.toISOString().slice(0, 10);
+    expect(date.value).toBe(chosen);
+    expect(drawer.getByRole("group", { name: "Amount keypad" })).toBeTruthy();
+    await userEvent.click(drawer.getByRole("radio", { name: "Income" }));
+    await chooseCategory("Salary");
+    await userEvent.click(drawer.getByRole("button", { name: "5" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Income +$5.00" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
+    expect(await server.calls("POST /api/v1/transactions")[0]!.json()).toMatchObject({
+      type: "income",
+      date: chosen,
+    });
   });
   it("validates, switches category type, accepts keyboard input, and keeps a failed draft for retry", async () => {
     renderAt("/");
@@ -342,14 +391,20 @@ describe("quick transaction log", () => {
     expect(await drawer.findByText("Scanning receipt…")).toBeTruthy();
     await userEvent.type(drawer.getByLabelText("Note"), "Dinner");
     scanned = true;
-    expect(
-      await drawer.findByText("Scanned: Fresh Market · $325.00", undefined, { timeout: 4000 }),
-    ).toBeTruthy();
+    expect(await drawer.findByText("Receipt scanned", undefined, { timeout: 4000 })).toBeTruthy();
+    const summary = within(drawer.getByLabelText("Scanned receipt"));
+    expect(summary.getByText("Fresh Market")).toBeTruthy();
+    expect(summary.getByText(formatCalendarDate("2026-10-01"))).toBeTruthy();
+    expect(summary.getByText("$325.00")).toBeTruthy();
     expect((drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("325");
-    expect((drawer.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-10-01");
+    const date = drawer.getByRole("button", { name: "Date" }) as HTMLButtonElement;
+    expect(date.value).toBe("2026-10-01");
+    await userEvent.click(date);
+    await userEvent.click(await screen.findByRole("button", { name: "Today" }));
+    expect(date.value).toBe(todayIn("Asia/Yangon"));
     expect((drawer.getByLabelText("Note") as HTMLInputElement).value).toBe("Dinner");
     await userEvent.click(drawer.getByRole("button", { name: "Remove receipt" }));
-    expect(drawer.queryByText("Scanned: Fresh Market · $325.00")).toBeNull();
+    expect(drawer.queryByLabelText("Scanned receipt")).toBeNull();
   });
   it("shows a local retry when categories fail to load and resets after dismissal", async () => {
     server.on("GET /api/v1/category-groups", () =>

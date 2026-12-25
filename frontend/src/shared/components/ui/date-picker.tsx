@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type ReactElement } from "react";
 import { format } from "date-fns/format";
 import { isValid } from "date-fns/isValid";
 import { parseISO } from "date-fns/parseISO";
@@ -16,6 +16,42 @@ type DatePickerProps = Omit<ComponentProps<typeof Input>, "type" | "value" | "on
 };
 
 export function DatePicker({ value, onChange, label, disabled, ...props }: DatePickerProps) {
+  return (
+    <div className="relative">
+      <Input
+        {...props}
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="YYYY-MM-DD"
+        className="pr-11"
+      />
+      <CalendarPopover value={value} onChange={onChange} label={label} showTypingHint>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={disabled}
+          className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
+          aria-label={`Open calendar for ${label}`}
+        >
+          <CalendarIcon aria-hidden />
+        </Button>
+      </CalendarPopover>
+    </div>
+  );
+}
+
+type CalendarPopoverProps = Pick<DatePickerProps, "value" | "onChange" | "label"> & {
+  children: ReactElement;
+  showTypingHint?: boolean;
+  today?: string;
+};
+
+export function CalendarPopover({ value, onChange, label, children, showTypingHint, today }: CalendarPopoverProps) {
   const [open, setOpen] = useState(false);
   const [alignOffset, setAlignOffset] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -42,32 +78,7 @@ export function DatePicker({ value, onChange, label, disabled, ...props }: DateP
       if (nextOpen) alignCalendar();
       setOpen(nextOpen);
     }}>
-      <div className="relative">
-        <Input
-          {...props}
-          type="text"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={disabled}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="YYYY-MM-DD"
-          className="pr-11"
-        />
-        <PopoverTrigger asChild>
-          <Button
-            ref={trigger}
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={disabled}
-            className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
-            aria-label={`Open calendar for ${label}`}
-          >
-            <CalendarIcon aria-hidden />
-          </Button>
-        </PopoverTrigger>
-      </div>
+      <PopoverTrigger ref={trigger} asChild>{children}</PopoverTrigger>
       <PopoverContent
         side="bottom"
         align="end"
@@ -93,6 +104,7 @@ export function DatePicker({ value, onChange, label, disabled, ...props }: DateP
               mode="single"
               fixedWeeks
               required
+              today={today ? parseISO(today) : undefined}
               selected={selected}
               defaultMonth={selected}
               autoFocus
@@ -104,9 +116,22 @@ export function DatePicker({ value, onChange, label, disabled, ...props }: DateP
             />
           </Suspense>
         </div>
-        <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+        {today && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 w-full rounded-none border-t text-brand"
+            onClick={() => {
+              onChange(today);
+              setOpen(false);
+            }}
+          >
+            Today
+          </Button>
+        )}
+        {showTypingHint && <p className="border-t px-4 py-3 text-xs text-muted-foreground">
           You can also type a date as YYYY-MM-DD.
-        </p>
+        </p>}
       </PopoverContent>
     </Popover>
   );

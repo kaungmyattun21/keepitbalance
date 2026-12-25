@@ -293,6 +293,23 @@ describe("add transaction form", () => {
 });
 
 describe("transaction list", () => {
+  it("distinguishes identical amounts and categories by note on every row action", async () => {
+    storedTransactions = [
+      transactionFixture({ note: "  Weekly shop  " }),
+      transactionFixture({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", note: "Dinner ingredients" }),
+    ];
+    renderFinance();
+
+    const list = within(await screen.findByRole("region", { name: "Transactions" }));
+    for (const action of ["View", "Edit", "Delete"]) {
+      for (const note of ["Weekly shop", "Dinner ingredients"]) {
+        expect(
+          list.getByRole("button", { name: new RegExp(`^${action} Groceries, .*, ${note}$`) }),
+        ).toBeTruthy();
+      }
+    }
+  });
+
   it("shows this month's transactions in the user's timezone", async () => {
     storedTransactions = [
       transactionFixture(),
@@ -307,12 +324,52 @@ describe("transaction list", () => {
     renderFinance();
 
     const list = within(await screen.findByRole("region", { name: "Transactions" }));
-    expect(list.getByText(`2 in ${formatMonth(thisMonth)}`)).toBeTruthy();
+    expect(list.getByText("2 transactions")).toBeTruthy();
     expect(list.getByText("Groceries")).toBeTruthy();
     expect(list.getByText("Expense")).toBeTruthy();
     expect(list.getByText("Income")).toBeTruthy();
     expect(requestedMonths()).toEqual([thisMonth]);
     expect(new URL(server.calls("GET /api/v1/transactions")[0]!.url).searchParams.get("pageSize")).toBe("20");
+  });
+
+  it("groups transactions in separate daily cards with a net amount for each date", async () => {
+    storedTransactions = [
+      transactionFixture({ type: "income", amount: "50.00", category: salary }),
+      transactionFixture({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }),
+      transactionFixture({
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        date: `${thisMonth}-04`,
+        amount: "10.00",
+      }),
+    ];
+    renderFinance();
+
+    const activity = within(await screen.findByRole("region", { name: "Transactions" }));
+    const lists = activity.getAllByRole("list");
+    expect(lists).toHaveLength(2);
+    expect(within(lists[0]!).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(lists[1]!).getAllByRole("listitem")).toHaveLength(1);
+    expect(activity.getByText("+7.50")).toBeTruthy();
+    expect(activity.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+  });
+
+  it("shows totals for the selected month even when the activity page is empty", async () => {
+    server.on("GET /api/v1/transactions/summary", (request) => {
+      const month = new URL(request.url).searchParams.get("month");
+      const current = month === thisMonth;
+      return json(200, {
+        month,
+        totalIncome: "100.00",
+        totalExpense: current ? "125.50" : "30.00",
+        net: current ? "-25.50" : "70.00",
+        byCategory: [],
+      });
+    });
+    renderFinance();
+
+    expect(await screen.findByText("-25.50")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Previous month" }));
+    expect(await screen.findByText("+70.00")).toBeTruthy();
   });
 
   it("says so when a month is empty and switches months", async () => {
@@ -711,6 +768,7 @@ describe("category management", () => {
     renderFinance("/budgets?month=2026-09");
     await userEvent.click(await screen.findByRole("link", { name: "Manage categories" }));
     const back = await screen.findByRole("link", { name: "Back to budgets" });
+    expect(screen.queryByRole("link", { name: "Finance overview" })).toBeNull();
     expect(back.getAttribute("href")).toBe("/budgets?month=2026-09");
     await userEvent.click(back);
     expect(await screen.findByRole("region", { name: "Monthly budgets" })).toBeTruthy();

@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { env } from "@/shared/lib/env";
-import { CURRENCY_SYMBOL, formatMoney } from "@/shared/lib/format";
+import { ReceiptSummary } from "./ReceiptSummary.tsx";
 import type { ReceiptScan } from "../hooks/use-receipt-scan.ts";
 import { receiptPending } from "../queries.ts";
 
@@ -10,9 +10,7 @@ function scanMessage({ receipt, uploading, loadError }: ReceiptScan): string {
   if (!receipt) return loadError ?? "Loading receipt…";
   if (receiptPending(receipt)) return "Scanning receipt…";
   if (receipt.status === "failed") return "Couldn't scan this receipt.";
-  const { merchant, total } = receipt.draft ?? {};
-  const details = [merchant, total && `${CURRENCY_SYMBOL}${formatMoney(total)}`].filter(Boolean);
-  return details.length ? `Scanned: ${details.join(" · ")}` : "Receipt attached";
+  return receipt.draft ? "Receipt scanned" : "Receipt attached";
 }
 
 export function ReceiptScanStatus({
@@ -69,11 +67,7 @@ export function ReceiptScanStatus({
           )}
         </div>
       )}
-      {receipt?.draft?.warnings.map((warning) => (
-        <p key={warning} className="text-xs text-muted-foreground">
-          {warning}
-        </p>
-      ))}
+      {receipt?.status === "needs_review" && receipt.draft && <ReceiptSummary draft={receipt.draft} />}
       {error && (
         <p role="alert" className="text-center text-xs text-destructive">
           {error}

@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { NOTE_MAX_LENGTH } from "@keepitbalance/shared/finance";
 import { FieldIdScope } from "@/shared/components/form/FieldIdScope";
 import { FormAlert } from "@/shared/components/form/FormAlert";
@@ -41,30 +42,23 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
 
   return (
     <FieldIdScope>
-      <form noValidate onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-6">
-        <FormAlert message={formError} />
-
-        <FieldGroup>
-          <TransactionTypeField value={selectedType} onChange={changeType} />
-          {!isEditing && (
+      <form noValidate onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-4">
+        {!isEditing && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-5">
+            <h2 className="font-heading text-2xl font-medium">Add transaction</h2>
             <VoiceEntryButton
               disabled={isSubmitting || receiptUploading}
               onTranscript={applyVoiceEntry}
               onEntry={applyVoiceDraft}
               onBusyChange={setVoiceBusy}
             />
-          )}
-          <TransactionReceiptField
-            receiptId={receiptId}
-            transactionId={options.transaction?.id}
-            locked={Boolean(options.transaction?.receipt)}
-            disabled={isSubmitting || voiceBusy}
-            onSelect={selectReceipt}
-            onApply={applyReceiptDraft}
-            onUploadingChange={setReceiptUploading}
-          />
+          </div>
+        )}
+        <FormAlert message={formError} />
 
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 @md/field-group:grid-cols-2">
+        <FieldGroup className="gap-4 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=select-trigger]]:bg-background [&_input]:h-11 [&_input]:bg-background [&_textarea]:bg-background">
+          <TransactionTypeField value={selectedType} onChange={changeType} />
+          <div className="grid min-w-0 gap-3 @min-[18rem]/field-group:grid-cols-[minmax(0,1fr)_minmax(9.5rem,1.1fr)]">
             <TextField
               control={form.control}
               name="amount"
@@ -88,7 +82,17 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
             name="note"
             label="Note"
             maxLength={NOTE_MAX_LENGTH}
-            description={`Optional, up to ${NOTE_MAX_LENGTH} characters.`}
+            optional
+          />
+
+          <TransactionReceiptField
+            receiptId={receiptId}
+            transactionId={options.transaction?.id}
+            locked={Boolean(options.transaction?.receipt)}
+            disabled={isSubmitting || voiceBusy}
+            onSelect={selectReceipt}
+            onApply={applyReceiptDraft}
+            onUploadingChange={setReceiptUploading}
           />
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -99,9 +103,10 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
             )}
             <Button
               type="submit"
-              className="sm:min-w-36"
+              className={isEditing ? "sm:min-w-36" : "h-11 w-full font-bold"}
               disabled={isSubmitting || receiptUploading || voiceBusy}
             >
+              {!isEditing && <Plus aria-hidden />}
               {isSubmitting ? pendingLabel : submitLabel}
             </Button>
           </div>

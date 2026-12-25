@@ -19,7 +19,7 @@ export function BudgetList({ monthlyBudgets, onMonthChange }: BudgetListProps) {
       description={`${formatMoney(monthlyBudgets.totalSpent)} spent of ${formatMoney(monthlyBudgets.totalBudget)}`}
       action={<MonthSwitcher month={monthlyBudgets.month} onMonthChange={onMonthChange} />}
     >
-      <ul className="flex flex-col gap-4">
+      <ul key={monthlyBudgets.month} className="flex flex-col gap-4 motion-safe:animate-content-fade">
         {monthlyBudgets.groups.map((entry) => (
           <li key={entry.group.id}>
             <details open className="rounded-lg border border-border p-4 sm:p-5">

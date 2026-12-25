@@ -41,8 +41,8 @@ export function VoiceLogRow({ disabled, buttonClassName, children, ...callbacks 
         )}
         {children}
       </div>
-      {supported && (
-        <div className="flex min-w-0 items-center justify-center gap-1 empty:hidden">
+      {supported && (listening || transcript || error) && (
+        <div className="flex min-w-0 items-center justify-center gap-1">
           <p role="status" className="min-w-0 text-center text-body break-words text-emerald empty:sr-only">
             {processing
               ? "Processing voice…"

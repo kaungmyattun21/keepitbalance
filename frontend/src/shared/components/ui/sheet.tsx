@@ -25,7 +25,7 @@ function SheetContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean }) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className="duration-150 ease-out motion-reduce:animate-none" />
       <DialogPrimitive.Content
         data-slot="sheet-content"
         className={cn(

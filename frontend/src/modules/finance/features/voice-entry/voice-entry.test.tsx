@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Category, Transaction } from "@keepitbalance/shared/finance";
 import { createFetchMock, json } from "@/shared/test/fetch-mock";
@@ -338,7 +339,9 @@ describe("voice entry in the transaction form", () => {
     );
     render(
       <QueryClientProvider client={client}>
-        <QuickTransactionForm onSaved={onSaved} />
+        <MemoryRouter>
+          <QuickTransactionForm onSaved={onSaved} />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     await waitFor(() =>

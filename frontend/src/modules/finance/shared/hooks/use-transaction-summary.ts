@@ -1,7 +1,7 @@
 import type { TransactionSummary } from "@keepitbalance/shared/finance";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { api } from "@/shared/lib/api";
-import { financeKeys } from "../../../shared/query-keys.ts";
+import { financeKeys } from "../query-keys.ts";
 
 export function transactionSummaryQuery(month: string) {
   return queryOptions({

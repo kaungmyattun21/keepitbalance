@@ -12,7 +12,7 @@ export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonPro
   if (!supported && !checking) return null;
 
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="contents">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -20,6 +20,9 @@ export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonPro
           size="sm"
           disabled={processing || checking || (disabled && !listening)}
           aria-pressed={listening}
+          aria-label={
+            processing ? "Processing voice…" : listening ? "Listening… tap to stop" : "Speak transaction"
+          }
           onClick={listening ? stop : start}
         >
           {processing ? (
@@ -29,7 +32,7 @@ export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonPro
           ) : (
             <Mic aria-hidden />
           )}
-          {processing ? "Processing voice…" : listening ? "Listening… tap to stop" : "Speak transaction"}
+          {processing ? "Processing voice…" : listening ? "Stop" : "Speak"}
         </Button>
         {error && !processing && !listening && (
           <Button type="button" variant="ghost" size="sm" onClick={clear}>
@@ -37,7 +40,7 @@ export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonPro
           </Button>
         )}
       </div>
-      <p role="status" className="min-w-0 text-xs break-words text-muted-foreground">
+      <p role="status" className="w-full min-w-0 text-xs break-words text-muted-foreground empty:hidden">
         {processing
           ? "Processing voice…"
           : transcript
@@ -47,7 +50,7 @@ export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonPro
               : ""}
       </p>
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="w-full text-xs text-destructive">
           {error}
         </p>
       )}

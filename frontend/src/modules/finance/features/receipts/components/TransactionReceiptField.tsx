@@ -15,6 +15,7 @@ import {
   useUploadReceipt,
 } from "../queries.ts";
 import { ReceiptImage } from "./ReceiptImage.tsx";
+import { ReceiptSummary } from "./ReceiptSummary.tsx";
 
 type Props = {
   receiptId?: string;
@@ -47,10 +48,11 @@ export function TransactionReceiptField({
   const receipt = query.data;
   const attached = locked || (receipt?.status === "confirmed" && receipt.transactionId === transactionId);
   const usedElsewhere = receipt?.status === "confirmed" && !attached;
+  const draft = receipt?.draft;
   const busy = disabled || upload.isPending || retry.isPending;
   return (
-    <div className="space-y-3 rounded-xl bg-muted/25 p-3">
-      <div className="flex items-center justify-between gap-2">
+    <div className="space-y-3 rounded-xl border bg-background px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-medium">
           <Paperclip className="size-4" aria-hidden />
           Receipt <span className="font-normal text-muted-foreground">(optional)</span>
@@ -60,6 +62,8 @@ export function TransactionReceiptField({
             type="button"
             variant="ghost"
             size="sm"
+            className="ml-auto text-brand"
+            aria-expanded={expanded}
             disabled={busy}
             onClick={() => setExpanded(!expanded)}
           >
@@ -208,6 +212,7 @@ export function TransactionReceiptField({
                   Scanning receipt… You can enter the transaction details and save now.
                 </p>
               )}
+              {draft && !usedElsewhere && !receiptPending(receipt) && <ReceiptSummary draft={draft} />}
               {usedElsewhere && (
                 <FormAlert message="This receipt has already been saved to another transaction. Remove it or open the existing transaction." />
               )}
@@ -218,14 +223,14 @@ export function TransactionReceiptField({
                       Scanning failed. You can still save this receipt with manually entered details.
                     </p>
                   )}
-                  {receipt.draft && (
+                  {draft && (draft.total || draft.date || draft.merchant) && (
                     <>
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
                         disabled={busy}
-                        onClick={() => onApply(receipt.draft!)}
+                        onClick={() => onApply(draft)}
                       >
                         <ScanLine aria-hidden />
                         Use scanned details
@@ -234,11 +239,6 @@ export function TransactionReceiptField({
                         Applies the scanned amount, date and merchant as the note when available. Review
                         before saving.
                       </p>
-                      <ul className="space-y-1 text-xs text-muted-foreground">
-                        {receipt.draft.warnings.map((warning) => (
-                          <li key={warning}>{warning}</li>
-                        ))}
-                      </ul>
                     </>
                   )}
                   <Button
@@ -252,12 +252,6 @@ export function TransactionReceiptField({
                     {retry.isPending ? "Queuing…" : receipt.status === "failed" ? "Retry scan" : "Scan again"}
                   </Button>
                 </div>
-              )}
-              {receipt.rawText && !receiptPending(receipt) && (
-                <details className="text-xs text-muted-foreground">
-                  <summary className="cursor-pointer">Extracted text</summary>
-                  <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap">{receipt.rawText}</pre>
-                </details>
               )}
             </>
           )}
