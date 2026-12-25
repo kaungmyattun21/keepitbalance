@@ -10,6 +10,10 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       DATABASE_URL: testDatabaseUrl(),
+      RECEIPT_OCR_PROVIDER: "tesseract",
+      VOICE_ENTRY_PROVIDER: "browser",
+      VOICE_ENTRY_LANGUAGE: "my-MM",
+      GEMINI_API_KEY: "",
     },
   },
 });

@@ -39,6 +39,7 @@ app.all("/api/v1/auth/*splat", text({ ...bodyOptions, type: () => true }), async
 });
 
 app.use("/api/v1/receipts", json({ ...bodyOptions, limit: "7mb" }));
+app.use("/api/v1/transactions/voice-entry", json({ ...bodyOptions, limit: "1400kb" }));
 app.use(json(bodyOptions));
 
 const api = Router();

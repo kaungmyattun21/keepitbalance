@@ -2,11 +2,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Category, Transaction } from "@keepitbalance/shared/finance";
 import { createFetchMock, json } from "@/shared/test/fetch-mock";
 import { financeKeys } from "../../shared/query-keys.ts";
 import { TransactionForm } from "../transactions/components/TransactionForm.tsx";
+import QuickTransactionForm from "../transactions/components/QuickTransactionForm.tsx";
 import type { SpeechRecognitionEventLike, SpeechRecognitionLike } from "./types.ts";
 
 const groupId = "33333333-3333-4333-8333-333333333333";
@@ -44,6 +46,35 @@ class FakeRecognition implements SpeechRecognitionLike {
   abort = vi.fn();
 }
 
+class FakeRecorder {
+  static isTypeSupported = () => true;
+  state: RecordingState = "inactive";
+  ondataavailable: ((event: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  start() {
+    this.state = "recording";
+  }
+  stop() {
+    this.state = "inactive";
+    this.ondataavailable?.({
+      data: new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "audio/webm" }),
+    });
+    this.onstop?.();
+  }
+}
+
+const mediaDevicesDescriptor = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+const stopTrack = vi.fn();
+function enableRecording() {
+  vi.stubGlobal("MediaRecorder", FakeRecorder);
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: stopTrack }] })) },
+  });
+  server.on("GET /api/v1/transactions/voice-entry", () => json(200, { enabled: true, language: "my-MM" }));
+}
+
 function say(...results: string[]) {
   const recognition = FakeRecognition.current!;
   act(() => {
@@ -74,6 +105,11 @@ function renderForm(transaction?: Transaction) {
 }
 
 async function speak(...results: string[]) {
+  await waitFor(() =>
+    expect((screen.getByRole("button", { name: "Speak transaction" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    ),
+  );
   await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
   say(...results);
 }
@@ -99,6 +135,7 @@ beforeEach(() => {
   ]);
   vi.stubGlobal("fetch", server.fetch);
   vi.stubGlobal("SpeechRecognition", FakeRecognition);
+  server.on("GET /api/v1/transactions/voice-entry", () => json(200, { enabled: false, language: "en-US" }));
   server.on("GET /api/v1/transactions/category-suggestion", () => json(200, { data: null }));
   server.on("POST /api/v1/transactions", async (request) => {
     const body = await request.json();
@@ -112,6 +149,9 @@ afterEach(() => {
   server.reset();
   onSaved.mockClear();
   FakeRecognition.current = null;
+  stopTrack.mockClear();
+  if (mediaDevicesDescriptor) Object.defineProperty(navigator, "mediaDevices", mediaDevicesDescriptor);
+  else Reflect.deleteProperty(navigator, "mediaDevices");
   vi.unstubAllGlobals();
 });
 
@@ -179,6 +219,11 @@ describe("voice entry in the transaction form", () => {
 
   it("shows a clear message when the microphone is blocked", async () => {
     renderForm();
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Speak transaction" }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
 
     act(() => {
@@ -209,5 +254,114 @@ describe("voice entry in the transaction form", () => {
       updatedAt: "2026-11-20T00:00:00.000Z",
     });
     expect(screen.queryByRole("button", { name: "Speak transaction" })).toBeNull();
+  });
+
+  it("records with Gemini and applies a multilingual draft while preserving typed fields", async () => {
+    enableRecording();
+    vi.stubGlobal("SpeechRecognition", undefined);
+    server.on("POST /api/v1/transactions/voice-entry", async (request) => {
+      expect(await request.json()).toMatchObject({ contentType: "audio/webm", data: "GkXfow==" });
+      return json(200, {
+        data: {
+          transcript: "เมื่อวานซื้อกาแฟ 85 บาท",
+          entry: { type: "expense", amount: "85.00", date: "2026-11-23", note: "กาแฟ" },
+          suggestedCategory: "Eating out",
+        },
+      });
+    });
+    renderForm();
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Speak transaction" }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
+    await screen.findByRole("button", { name: "Listening… tap to stop" });
+    await userEvent.type(input("Amount"), "12");
+    await userEvent.click(screen.getByRole("button", { name: "Listening… tap to stop" }));
+    await waitFor(() => expect(input("Note").value).toBe("กาแฟ"));
+    expect(input("Amount").value).toBe("12");
+    expect(input("Date").value).toBe("2026-11-23");
+    await waitFor(() => expect(screen.getByLabelText("Category").textContent).toContain("Eating out"));
+    expect(stopTrack).toHaveBeenCalled();
+    expect(server.calls("POST /api/v1/transactions/voice-entry")).toHaveLength(1);
+    expect(FakeRecognition.current).toBeNull();
+  });
+
+  it("offers browser dictation on the next tap after an AI failure", async () => {
+    enableRecording();
+    server.on("POST /api/v1/transactions/voice-entry", () =>
+      json(503, { error: { code: "INTERNAL_ERROR", message: "AI unavailable" } }),
+    );
+    renderForm();
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Speak transaction" }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Listening… tap to stop" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("browser dictation");
+    await speak("မနေ့က ကော်ဖီ ၈၅ ဘတ် ကုန်တယ်။");
+    expect(FakeRecognition.current?.lang).toBe("my-MM");
+    expect(input("Amount").value).toBe("85");
+    expect(input("Date").value).toBe("2026-11-23");
+    expect(input("Note").value).toBe("ကော်ဖီ");
+    expect(server.calls("POST /api/v1/transactions/voice-entry")).toHaveLength(1);
+  });
+
+  it("releases the microphone when the transaction form closes during recording", async () => {
+    enableRecording();
+    const view = renderForm();
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Speak transaction" }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Speak transaction" }));
+    await screen.findByRole("button", { name: "Listening… tap to stop" });
+    view.unmount();
+    expect(stopTrack).toHaveBeenCalled();
+    expect(server.calls("POST /api/v1/transactions/voice-entry")).toHaveLength(0);
+  });
+
+  it("applies the AI draft to the mobile quick-entry form and permits review before saving", async () => {
+    enableRecording();
+    client.setQueryData(["auth", "session"], { user: { timezone: "Asia/Bangkok" } });
+    server.on("POST /api/v1/transactions/voice-entry", () =>
+      json(200, {
+        data: {
+          transcript: "Coffee 85",
+          entry: { type: "expense", amount: "85.00", note: "Coffee" },
+          suggestedCategory: "Eating out",
+        },
+      }),
+    );
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <QuickTransactionForm onSaved={onSaved} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Voice Log" }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Voice Log" }));
+    expect((screen.getByRole("button", { name: "Save Expense" }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(input("Amount").value).toBe("85"));
+    expect(input("Note").value).toBe("Coffee");
+    await waitFor(() =>
+      expect(screen.getByText("Eating out").closest("button")?.getAttribute("data-state")).toBe("on"),
+    );
+    expect(server.calls("POST /api/v1/transactions")).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: /Save Expense/ }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    expect(await server.calls("POST /api/v1/transactions")[0]!.json()).toMatchObject({
+      amount: "85.00",
+      note: "Coffee",
+      categoryId: eatingOut.id,
+    });
   });
 });

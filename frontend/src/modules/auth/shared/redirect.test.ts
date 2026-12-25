@@ -3,10 +3,10 @@ import { loginPathFor, safeRedirectPath } from "./redirect.ts";
 
 describe("safeRedirectPath", () => {
   it("keeps in-app paths with their search params", () => {
-    expect(safeRedirectPath("/finance?month=2026-09")).toBe("/finance?month=2026-09");
+    expect(safeRedirectPath("/transactions?month=2026-09")).toBe("/transactions?month=2026-09");
   });
 
-  it.each([null, "", "https://evil.example", "//evil.example", "/\\evil.example", "finance"])(
+  it.each([null, "", "https://evil.example", "//evil.example", "/\\evil.example", "transactions"])(
     "falls back to / for %s",
     (value) => {
       expect(safeRedirectPath(value)).toBe("/");
@@ -21,8 +21,8 @@ describe("safeRedirectPath", () => {
 
 describe("loginPathFor", () => {
   it("remembers the page the visitor wanted", () => {
-    expect(loginPathFor(new URL("http://app/finance?month=2026-09"))).toBe(
-      "/login?redirectTo=%2Ffinance%3Fmonth%3D2026-09",
+    expect(loginPathFor(new URL("http://app/transactions?month=2026-09"))).toBe(
+      "/login?redirectTo=%2Ftransactions%3Fmonth%3D2026-09",
     );
   });
 

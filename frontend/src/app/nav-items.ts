@@ -9,12 +9,12 @@ const preloadPage = (lazyPage: LazyPage) => () => lazyPage().then((page) => page
 export const navItems: NavItem[] = [
   {
     label: "Overview",
-    to: "/finance",
+    to: "/",
     end: true,
     icon: OverviewIcon,
     preload: preloadPage(lazyFinanceOverviewPage),
   },
-  { label: "Transactions", to: "/finance/transactions", icon: TransactionsIcon },
-  { label: "Budgets", to: "/finance/budgets", icon: BudgetsIcon },
-  { label: "Bills", to: "/finance/bills", icon: BillsIcon, preload: preloadPage(lazyBillsPage) },
+  { label: "Transactions", to: "/transactions", icon: TransactionsIcon },
+  { label: "Budgets", to: "/budgets", icon: BudgetsIcon },
+  { label: "Bills", to: "/bills", icon: BillsIcon, preload: preloadPage(lazyBillsPage) },
 ];

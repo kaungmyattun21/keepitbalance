@@ -8,7 +8,7 @@ import {
   type TransactionType,
 } from "@keepitbalance/shared/finance";
 import { useQueryClient } from "@tanstack/react-query";
-import { createElement, useState } from "react";
+import { createElement, useRef, useState } from "react";
 import { useForm, useFormState, useWatch } from "react-hook-form";
 import type { ReceiptDraft } from "@keepitbalance/shared/receipts";
 import { parseQuickEntry, type QuickEntry } from "@keepitbalance/shared/quick-entry";
@@ -51,6 +51,8 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
   const updateTransaction = useUpdateTransaction();
   const [formError, setFormError] = useState<string | null>(null);
   const [receiptUploading, setReceiptUploading] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const voiceRevision = useRef(0);
   const isEditing = transaction !== undefined;
 
   const form = useForm<CreateTransactionInput, unknown, CreateTransactionValues>({
@@ -85,8 +87,8 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
 
   // Spoken details fill only fields the user has not changed, so speaking again can
   // correct an earlier attempt without overwriting anything typed by hand.
-  function applyVoiceEntry(text: string): QuickEntry {
-    const entry = parseQuickEntry(text, today);
+  function applyVoiceDraft(entry: QuickEntry, suggestedCategory?: string | null): QuickEntry {
+    const revision = ++voiceRevision.current;
     const userEdited = (name: TransactionFormField) => Boolean(form.getFieldState(name).isDirty);
     const fill = (name: "amount" | "date" | "note", value: string | undefined) => {
       if (value && !userEdited(name)) form.setValue(name, value, { shouldValidate: name !== "note" });
@@ -101,32 +103,51 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
     fill("note", entry.note);
 
     const note = entry.note;
-    if (note && canChooseCategory()) {
+    if ((note || suggestedCategory) && canChooseCategory()) {
+      const expectedNote = form.getValues("note");
       const chooseCategory = (categoryId: string) => {
         const category = categories.find((option) => option.id === categoryId);
-        if (!category || !canChooseCategory()) return;
+        if (
+          !category ||
+          revision !== voiceRevision.current ||
+          !canChooseCategory() ||
+          form.getValues("note") !== expectedNote
+        )
+          return false;
         if (category.type !== form.getValues("type")) {
-          if (!canChangeType() || entry.type) return;
+          if (!canChangeType() || entry.type) return false;
           changeType(category.type, { byUser: false });
         }
         form.setValue("categoryId", category.id, { shouldValidate: true });
+        return true;
       };
       const named = categories.find(
         (category) =>
-          category.name.toLowerCase() === note.toLowerCase() &&
+          category.name.toLowerCase() === note?.toLowerCase() &&
+          category.type === (entry.type ?? form.getValues("type")),
+      );
+      const aiCategory = categories.find(
+        (category) =>
+          category.name.toLowerCase() === suggestedCategory?.toLowerCase() &&
           category.type === (entry.type ?? form.getValues("type")),
       );
       if (named) chooseCategory(named.id);
-      else
+      else if (note)
         void suggestCategory(note).then((suggestion) => {
-          if (suggestion) chooseCategory(suggestion.categoryId);
+          if (suggestion && chooseCategory(suggestion.categoryId)) return;
+          if (aiCategory) chooseCategory(aiCategory.id);
         });
+      else if (aiCategory) chooseCategory(aiCategory.id);
     }
     return entry;
   }
 
+  function applyVoiceEntry(text: string): QuickEntry {
+    return applyVoiceDraft(parseQuickEntry(text, today));
+  }
+
   async function submitTransaction(values: CreateTransactionValues) {
-    if (receiptUploading) return;
+    if (receiptUploading || voiceBusy) return;
     setFormError(null);
     try {
       if (transaction) {
@@ -189,6 +210,8 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
     receiptId,
     receiptUploading,
     setReceiptUploading,
+    voiceBusy,
+    setVoiceBusy,
     selectReceipt: (id: string | undefined) => form.setValue("receiptId", id, { shouldDirty: true }),
     applyReceiptDraft: (draft: ReceiptDraft) => {
       if (draft.total) form.setValue("amount", draft.total, { shouldDirty: true, shouldValidate: true });
@@ -196,6 +219,7 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
       if (draft.merchant) form.setValue("note", draft.merchant, { shouldDirty: true });
     },
     applyVoiceEntry,
+    applyVoiceDraft,
     handleSubmit: form.handleSubmit(submitTransaction),
   };
 }

@@ -36,7 +36,7 @@ const routes: RouteObject[] = [
           </>
         ),
       },
-      { path: "finance", Component: () => <h1>Finance</h1> },
+      { path: "transactions", Component: () => <h1>Transactions</h1> },
     ],
   },
   {
@@ -99,18 +99,18 @@ afterEach(() => {
 
 describe("guards", () => {
   it("sends logged-out visitors to /login and remembers the page", async () => {
-    const router = renderAt("/finance?month=2026-09");
+    const router = renderAt("/transactions?month=2026-09");
 
     expect(await screen.findByRole("heading", { name: "Log in" })).toBeTruthy();
-    expect(currentPath(router)).toBe("/login?redirectTo=%2Ffinance%3Fmonth%3D2026-09");
+    expect(currentPath(router)).toBe("/login?redirectTo=%2Ftransactions%3Fmonth%3D2026-09");
   });
 
   it("sends logged-in users from /login to where they were going", async () => {
     session = sessionFixture();
-    const router = renderAt("/login?redirectTo=%2Ffinance");
+    const router = renderAt("/login?redirectTo=%2Ftransactions");
 
-    expect(await screen.findByRole("heading", { name: "Finance" })).toBeTruthy();
-    expect(currentPath(router)).toBe("/finance");
+    expect(await screen.findByRole("heading", { name: "Transactions" })).toBeTruthy();
+    expect(currentPath(router)).toBe("/transactions");
   });
 });
 
@@ -149,14 +149,14 @@ describe("login", () => {
       session = sessionFixture();
       return json(200, { redirect: false, token: "token-1", user: session.user });
     });
-    const router = renderAt("/finance?month=2026-09");
+    const router = renderAt("/transactions?month=2026-09");
 
     await fill("Email", "kaung@example.com");
     await fill("Password", "correct-horse-1");
     await userEvent.click(await screen.findByRole("button", { name: "Log in" }));
 
-    expect(await screen.findByRole("heading", { name: "Finance" })).toBeTruthy();
-    expect(currentPath(router)).toBe("/finance?month=2026-09");
+    expect(await screen.findByRole("heading", { name: "Transactions" })).toBeTruthy();
+    expect(currentPath(router)).toBe("/transactions?month=2026-09");
     const [request] = server.calls("POST /api/v1/auth/sign-in/email");
     expect(await request!.json()).toEqual({
       email: "kaung@example.com",

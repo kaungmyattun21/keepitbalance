@@ -46,7 +46,7 @@ export function useQuickTransactionForm(options: TransactionFormOptions) {
     }
   }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (pending) {
+    if (pending || transaction.voiceBusy) {
       event.preventDefault();
       return;
     }

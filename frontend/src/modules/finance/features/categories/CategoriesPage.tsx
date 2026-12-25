@@ -8,19 +8,20 @@ import { GroupEditor } from "./components/GroupEditor.tsx";
 import { CategoryGroupCard } from "./components/CategoryGroupCard.tsx";
 
 const returnLabels = new Map([
-  ["/finance", "Back to overview"],
-  ["/finance/transactions", "Back to transactions"],
-  ["/finance/bills", "Back to bills"],
-  ["/finance/budgets", "Back to budgets"],
+  ["/", "Back to overview"],
+  ["/transactions", "Back to transactions"],
+  ["/bills", "Back to bills"],
+  ["/budgets", "Back to budgets"],
 ]);
 
 export function CategoriesPage() {
   const location = useLocation();
   const requestedReturnTo: unknown = location.state?.returnTo;
   const destination = typeof requestedReturnTo === "string" ? requestedReturnTo : "";
-  const path = destination.split("?")[0]?.replace(/\/$/, "") ?? "";
-  const returnLabel = returnLabels.get(path);
-  const returnTo = returnLabel ? destination : "/finance/budgets";
+  const path = destination.split("?")[0] ?? "";
+  const returnPath = path === "/" ? path : path.replace(/\/$/, "");
+  const returnLabel = returnLabels.get(returnPath);
+  const returnTo = returnLabel ? destination : "/budgets";
   const groups = useCategoryGroups();
   const [adding, setAdding] = useState(false);
   return (

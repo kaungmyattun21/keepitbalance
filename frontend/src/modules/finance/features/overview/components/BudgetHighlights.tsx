@@ -25,7 +25,7 @@ export function BudgetHighlights({
     Number(monthlyBudgets.totalBudget) > 0
       ? Math.round((Number(monthlyBudgets.totalSpent) / Number(monthlyBudgets.totalBudget)) * 100)
       : 0;
-  const budgetsLink = `/finance/budgets?month=${monthlyBudgets.month}`;
+  const budgetsLink = `/budgets?month=${monthlyBudgets.month}`;
   const budgets = monthlyBudgets.groups.flatMap((group) => group.budgets);
   const totalSpent = Number(monthlyBudgets.totalSpent);
   const totalBudget = Number(monthlyBudgets.totalBudget);

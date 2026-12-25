@@ -36,7 +36,7 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
       action={
         bills.length > 0 && (
           <Button asChild variant="ghost" size="sm">
-            <Link to="/finance/bills">
+            <Link to="/bills">
               All bills
               <ArrowRight aria-hidden />
             </Link>
@@ -54,7 +54,7 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
           </p>
           {bills.length === 0 && (
             <Button asChild variant="outline" size="sm">
-              <Link to="/finance/bills">Add a bill</Link>
+              <Link to="/bills">Add a bill</Link>
             </Button>
           )}
         </div>

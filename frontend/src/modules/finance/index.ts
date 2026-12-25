@@ -45,7 +45,6 @@ export async function lazyBillsPage() {
 }
 
 export const financeRoute: RouteObject = {
-  path: "finance",
   Component: FinanceLayout,
   children: [
     { index: true, lazy: lazyFinanceOverviewPage },

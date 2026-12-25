@@ -1,17 +1,15 @@
-import { Mic, Square } from "lucide-react";
+import { LoaderCircle, Mic, Square } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import { useSpeechRecognition } from "../hooks/use-speech-recognition.ts";
+import { useVoiceEntry, type VoiceEntryCallbacks } from "../hooks/use-voice-entry.ts";
 
-type VoiceEntryButtonProps = {
+type VoiceEntryButtonProps = VoiceEntryCallbacks & {
   disabled?: boolean;
-  onTranscript: (text: string) => void;
 };
 
-export function VoiceEntryButton({ disabled, onTranscript }: VoiceEntryButtonProps) {
-  const { supported, listening, transcript, error, start, stop } = useSpeechRecognition({
-    onFinalTranscript: onTranscript,
-  });
-  if (!supported) return null;
+export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonProps) {
+  const { supported, listening, processing, checking, example, transcript, error, start, stop, clear } =
+    useVoiceEntry(callbacks);
+  if (!supported && !checking) return null;
 
   return (
     <div className="contents">
@@ -20,17 +18,36 @@ export function VoiceEntryButton({ disabled, onTranscript }: VoiceEntryButtonPro
           type="button"
           variant={listening ? "default" : "outline"}
           size="sm"
-          disabled={disabled && !listening}
+          disabled={processing || checking || (disabled && !listening)}
           aria-pressed={listening}
-          aria-label={listening ? "Stop listening" : "Speak transaction"}
+          aria-label={
+            processing ? "Processing voice…" : listening ? "Listening… tap to stop" : "Speak transaction"
+          }
           onClick={listening ? stop : start}
         >
-          {listening ? <Square aria-hidden /> : <Mic aria-hidden />}
-          {listening ? "Stop" : "Speak"}
+          {processing ? (
+            <LoaderCircle className="animate-spin" aria-hidden />
+          ) : listening ? (
+            <Square aria-hidden />
+          ) : (
+            <Mic aria-hidden />
+          )}
+          {processing ? "Processing voice…" : listening ? "Stop" : "Speak"}
         </Button>
+        {error && !processing && !listening && (
+          <Button type="button" variant="ghost" size="sm" onClick={clear}>
+            Dismiss
+          </Button>
+        )}
       </div>
       <p role="status" className="w-full min-w-0 text-xs break-words text-muted-foreground empty:hidden">
-        {transcript ? `Heard: “${transcript}”` : listening ? "Try “coffee 85 yesterday”." : ""}
+        {processing
+          ? "Processing voice…"
+          : transcript
+            ? `Heard: “${transcript}”`
+            : listening
+              ? `Try “${example}”.`
+              : ""}
       </p>
       {error && (
         <p role="alert" className="w-full text-xs text-destructive">

@@ -31,7 +31,7 @@ export function TransactionsPage() {
           variant="outline"
           className="h-11 px-2 text-sm max-sm:size-11 max-sm:p-0 dark:bg-card"
         >
-          <Link to="/finance/categories" state={{ returnTo: pathname + search }}>
+          <Link to="/categories" state={{ returnTo: pathname + search }}>
             <Shapes aria-hidden />
             <span className="max-sm:sr-only">Manage categories</span>
           </Link>
