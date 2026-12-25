@@ -16,7 +16,9 @@ type TransactionTypeFieldProps = {
 export function TransactionTypeField({ value, onChange, disabled }: TransactionTypeFieldProps) {
   return (
     <FieldSet disabled={disabled}>
-      <FieldLegend variant="label">Type</FieldLegend>
+      <FieldLegend className="sr-only" variant="label">
+        Type
+      </FieldLegend>
       <SegmentedControl value={value} options={typeOptions} onValueChange={onChange} disabled={disabled} />
     </FieldSet>
   );

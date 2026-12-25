@@ -11,7 +11,6 @@ export function useQuickTransactionForm(options: TransactionFormOptions) {
   const { form } = transaction;
   const amount = useWatch({ control: form.control, name: "amount" });
   const categoryId = useWatch({ control: form.control, name: "categoryId" });
-  const date = useWatch({ control: form.control, name: "date" });
   const saving = form.formState.isSubmitting;
   const pending = saving || transaction.receiptUploading;
   const beforeScan = useRef(form.getValues());
@@ -59,7 +58,6 @@ export function useQuickTransactionForm(options: TransactionFormOptions) {
     ...transaction,
     amount,
     categoryId,
-    date,
     saving,
     pending,
     startScan,

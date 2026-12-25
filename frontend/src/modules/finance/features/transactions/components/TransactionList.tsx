@@ -1,7 +1,7 @@
 import type { Category, Transaction } from "@keepitbalance/shared/finance";
 import { todayIn } from "@keepitbalance/shared/dates";
 import { ReceiptText } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useCurrentUser } from "@/modules/auth";
 import { Pagination } from "@/shared/components/Pagination";
 import { Button } from "@/shared/components/ui/button";
@@ -9,42 +9,42 @@ import { Card } from "@/shared/components/ui/card";
 import { formatMoney, formatMonth } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { dayHeading, groupTransactionsByDay } from "../group-transactions-by-day.ts";
+import { useCreatedTransactionId } from "../hooks/use-create-transaction.ts";
 import { useTransactionListParams } from "../hooks/use-transaction-list-params.ts";
 import { useTransactions } from "../hooks/use-transactions.ts";
 import { DeleteTransactionDialog } from "./DeleteTransactionDialog.tsx";
 import { EditTransactionDialog } from "./EditTransactionDialog.tsx";
-import { MonthSwitcher } from "../../../shared/components/MonthSwitcher.tsx";
 import { TransactionListItem } from "./TransactionListItem.tsx";
 import { TransactionDetailsDialog } from "./TransactionDetailsDialog.tsx";
 
 export function TransactionList({ categories }: { categories: Category[] }) {
-  const headingId = useId();
   const user = useCurrentUser();
   const today = todayIn(user.timezone ?? "UTC");
-  const { month, page, showMonth, showPage } = useTransactionListParams();
+  const { month, page, showPage } = useTransactionListParams();
   const transactionPage = useTransactions({ month, page });
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null);
   const [viewingTransaction, setViewingTransaction] = useState<Transaction | null>(null);
+  // Ignore cached saves when opening a month or returning to this page.
+  const createdId = useCreatedTransactionId();
+  const [initialId] = useState(createdId);
   const isEmpty = transactionPage.data.length === 0;
   const days = groupTransactionsByDay(transactionPage.data);
 
   return (
-    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id={headingId} className="text-title">
-            Transactions
-          </h2>
-          <p className="text-body text-muted-foreground">
-            {transactionPage.total} in {formatMonth(month)}
-          </p>
-        </div>
-        <MonthSwitcher month={month} onMonthChange={showMonth} />
-      </div>
+    <section
+      aria-label="Transactions"
+      className="@container/activity flex min-w-0 flex-col gap-4 motion-safe:animate-content-fade"
+    >
+      <header className="flex items-baseline justify-between gap-3">
+        <h2 className="font-heading text-2xl font-medium">Activity</h2>
+        <p className="text-sm text-muted-foreground">
+          {transactionPage.total} {transactionPage.total === 1 ? "transaction" : "transactions"}
+        </p>
+      </header>
 
       {isEmpty ? (
-        <Card className="items-center gap-3 px-4 py-10 text-center">
+        <Card className="items-center gap-3 rounded-2xl px-4 py-10 text-center">
           <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <ReceiptText className="size-5" aria-hidden />
           </span>
@@ -58,37 +58,49 @@ export function TransactionList({ categories }: { categories: Category[] }) {
           )}
         </Card>
       ) : (
-        days.map((day) => (
-          <Card key={day.date} className="gap-0 py-0">
-            <div className="flex items-center justify-between gap-3 border-b border-border bg-muted px-4 py-2.5">
-              <h3 className="text-body font-semibold">{dayHeading(day.date, today)}</h3>
-              <p
-                className={cn(
-                  "text-body tabular-nums",
-                  day.netSign === "+" && "text-income",
-                  day.netSign === "−" && "text-expense",
-                  day.netSign === "" && "text-muted-foreground",
-                )}
-              >
-                {day.netSign}
-                {formatMoney(day.netAmount)}
-              </p>
-            </div>
-            <ul className="divide-y divide-border/75 dark:divide-border">
-              {day.transactions.map((transaction) => (
-                <TransactionListItem
-                  key={transaction.id}
-                  transaction={transaction}
-                  onEdit={setEditingTransaction}
-                  onDelete={setDeletingTransaction}
-                  onView={setViewingTransaction}
-                />
-              ))}
-            </ul>
-          </Card>
-        ))
+        days.map((day, index) => {
+          const heading = dayHeading(day.date, today);
+          const atPageBoundary =
+            (index === 0 && page > 1) || (index === days.length - 1 && page < transactionPage.totalPages);
+          return (
+            <Card key={day.date} className="gap-0 rounded-2xl py-0">
+              <header className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-3 @min-[32rem]/activity:px-5">
+                <h3 className="text-body font-bold">
+                  <time dateTime={day.date}>{heading}</time>
+                </h3>
+                <p
+                  className={cn(
+                    "text-right text-body font-semibold wrap-anywhere tabular-nums",
+                    day.netSign === "+" && "text-income",
+                    day.netSign === "−" && "text-expense",
+                    day.netSign === "" && "text-muted-foreground",
+                  )}
+                >
+                  <span
+                    className={cn("text-xs font-normal text-muted-foreground", !atPageBoundary && "sr-only")}
+                  >
+                    {atPageBoundary ? "Page subtotal" : "Daily net"}{" "}
+                  </span>
+                  {day.netSign}
+                  {formatMoney(day.netAmount)}
+                </p>
+              </header>
+              <ul aria-label={heading} className="divide-y divide-border">
+                {day.transactions.map((transaction) => (
+                  <TransactionListItem
+                    key={transaction.id}
+                    transaction={transaction}
+                    highlight={transaction.id === createdId && createdId !== initialId}
+                    onEdit={setEditingTransaction}
+                    onDelete={setDeletingTransaction}
+                    onView={setViewingTransaction}
+                  />
+                ))}
+              </ul>
+            </Card>
+          );
+        })
       )}
-
       {transactionPage.totalPages > 1 && (
         <div className="pt-2">
           <Pagination page={page} totalPages={transactionPage.totalPages} onPageChange={showPage} />

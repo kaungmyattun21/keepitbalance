@@ -11,7 +11,13 @@ import {
   SheetTrigger,
 } from "@/shared/components/ui/sheet";
 
-const QuickTransactionForm = lazy(() => import("./QuickTransactionForm.tsx"));
+const loadQuickForm = () => import("./QuickTransactionForm.tsx");
+const QuickTransactionForm = lazy(loadQuickForm);
+
+function preloadQuickForm() {
+  // React.lazy handles import errors if the user opens the sheet.
+  void loadQuickForm().catch(() => {});
+}
 
 export function QuickTransactionEntry({ headerAction }: { headerAction?: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -21,17 +27,22 @@ export function QuickTransactionEntry({ headerAction }: { headerAction?: ReactNo
         <button
           type="button"
           aria-label="Log transaction"
+          onPointerDown={preloadQuickForm}
+          onFocus={preloadQuickForm}
           className="group flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg text-[0.625rem] leading-3.5 font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="relative grid h-8 w-14 place-items-center transition-transform group-active:scale-95">
+          <span className="relative grid h-8 w-14 place-items-center transition-transform duration-100 motion-safe:group-active:scale-95">
             <span className="absolute size-6 rotate-45 rounded-md bg-brand" />
             <Plus className="relative size-4 text-brand-foreground" strokeWidth={2.5} aria-hidden />
           </span>
           <span aria-hidden>Log</span>
         </button>
       </SheetTrigger>
-      <SheetContent showClose={false} className="bg-background sm:max-w-md">
-        <SheetHeader className="flex-row items-center justify-between gap-3 px-3 py-2">
+      <SheetContent
+        showClose={false}
+        className="bg-background sm:max-w-md data-open:duration-200 data-open:ease-out data-closed:duration-150 data-closed:ease-in"
+      >
+        <SheetHeader className="flex-row items-center justify-between gap-3 px-3 py-1">
           <SheetClose asChild>
             <Button type="button" variant="ghost" className="h-11 gap-1 text-muted-foreground">
               <ChevronLeft aria-hidden />
@@ -46,17 +57,15 @@ export function QuickTransactionEntry({ headerAction }: { headerAction?: ReactNo
           </div>
           <SheetDescription className="sr-only">A quick entry, right where you are.</SheetDescription>
         </SheetHeader>
-        {open && (
-          <Suspense
-            fallback={
-              <p role="status" className="p-6 text-sm text-muted-foreground">
-                Loading transaction form…
-              </p>
-            }
-          >
-            <QuickTransactionForm onSaved={() => setOpen(false)} />
-          </Suspense>
-        )}
+        <Suspense
+          fallback={
+            <p role="status" className="p-6 text-sm text-muted-foreground">
+              Loading transaction form…
+            </p>
+          }
+        >
+          <QuickTransactionForm onSaved={() => setOpen(false)} />
+        </Suspense>
       </SheetContent>
     </Sheet>
   );

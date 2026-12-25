@@ -7,30 +7,32 @@ import { useCategoryGroups } from "../../shared/hooks/use-category-groups.ts";
 import { GroupEditor } from "./components/GroupEditor.tsx";
 import { CategoryGroupCard } from "./components/CategoryGroupCard.tsx";
 
+const returnLabels = new Map([
+  ["/finance", "Back to overview"],
+  ["/finance/transactions", "Back to transactions"],
+  ["/finance/bills", "Back to bills"],
+  ["/finance/budgets", "Back to budgets"],
+]);
+
 export function CategoriesPage() {
   const location = useLocation();
   const requestedReturnTo: unknown = location.state?.returnTo;
-  const returnTo =
-    typeof requestedReturnTo === "string" &&
-    /^\/finance\/(budgets|transactions|bills)(\?|$)/.test(requestedReturnTo)
-      ? requestedReturnTo
-      : "/finance/budgets";
-  const returnLabel = returnTo.startsWith("/finance/transactions")
-    ? "Back to transactions"
-    : returnTo.startsWith("/finance/bills")
-      ? "Back to bills"
-      : "Back to budgets";
+  const destination = typeof requestedReturnTo === "string" ? requestedReturnTo : "";
+  const path = destination.split("?")[0]?.replace(/\/$/, "") ?? "";
+  const returnLabel = returnLabels.get(path);
+  const returnTo = returnLabel ? destination : "/finance/budgets";
   const groups = useCategoryGroups();
   const [adding, setAdding] = useState(false);
   return (
     <div className="flex w-full flex-col gap-5">
       <DocumentTitle title="Categories" />
-      <Button asChild variant="ghost" size="sm" className="self-start">
-        <Link to={returnTo}>
-          <ArrowLeft aria-hidden />
-          {returnLabel}
-        </Link>
-      </Button>
+      <Link
+        to={returnTo}
+        className="inline-flex min-h-10 w-fit items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {returnLabel ?? "Back to budgets"}
+      </Link>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Manage categories</h2>
         <Button onClick={() => setAdding(true)}>Add group</Button>

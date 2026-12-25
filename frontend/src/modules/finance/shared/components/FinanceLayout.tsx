@@ -1,20 +1,24 @@
-import { Link, Outlet, useLocation, useSearchParams } from "react-router";
+import type { ReactNode } from "react";
+import { Link, Outlet, useLocation, useOutletContext, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
-const CATEGORY_LINK_PATHS = ["/finance/transactions", "/finance/budgets", "/finance/bills"];
+const CATEGORY_LINK_PATHS = ["/finance/budgets", "/finance/bills"];
 
 export function FinanceLayout() {
+  const headerActions = useOutletContext<ReactNode>();
   const { pathname, search } = useLocation();
   const [params] = useSearchParams();
   const month = params.get("month");
   const overview = month ? `/finance?${new URLSearchParams({ month })}` : "/finance";
   const path = pathname.replace(/\/$/, "");
-  const showBack = path !== "/finance";
+  const showBack = path !== "/finance" && path !== "/finance/categories";
   const showManageCategories = CATEGORY_LINK_PATHS.includes(path);
   return (
     <div className="@container/finance flex w-full min-w-0 flex-col gap-4 sm:gap-8">
       {(showBack || showManageCategories) && (
-        <div className="flex min-w-0 items-center justify-between gap-3">
+        <div
+          className={showManageCategories ? "flex min-w-0 items-center justify-between gap-3" : "md:hidden"}
+        >
           {showBack && (
             <Link
               to={overview}
@@ -35,7 +39,7 @@ export function FinanceLayout() {
           )}
         </div>
       )}
-      <Outlet />
+      <Outlet context={headerActions} />
     </div>
   );
 }

@@ -14,7 +14,7 @@ export function VoiceEntryButton({ disabled, onTranscript }: VoiceEntryButtonPro
   if (!supported) return null;
 
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="contents">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -22,17 +22,18 @@ export function VoiceEntryButton({ disabled, onTranscript }: VoiceEntryButtonPro
           size="sm"
           disabled={disabled && !listening}
           aria-pressed={listening}
+          aria-label={listening ? "Stop listening" : "Speak transaction"}
           onClick={listening ? stop : start}
         >
           {listening ? <Square aria-hidden /> : <Mic aria-hidden />}
-          {listening ? "Listening… tap to stop" : "Speak transaction"}
+          {listening ? "Stop" : "Speak"}
         </Button>
       </div>
-      <p role="status" className="min-w-0 text-xs break-words text-muted-foreground">
+      <p role="status" className="w-full min-w-0 text-xs break-words text-muted-foreground empty:hidden">
         {transcript ? `Heard: “${transcript}”` : listening ? "Try “coffee 85 yesterday”." : ""}
       </p>
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="w-full text-xs text-destructive">
           {error}
         </p>
       )}

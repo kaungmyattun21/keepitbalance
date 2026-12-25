@@ -19,6 +19,7 @@ export function usePwaUpdatePrompt() {
     if (!needRefresh) return;
     const id = toast("A new version is available", {
       duration: Infinity,
+      closeButton: true,
       action: { label: "Reload", onClick: () => void updateServiceWorker(true) },
       onDismiss: () => setNeedRefresh(false),
     });

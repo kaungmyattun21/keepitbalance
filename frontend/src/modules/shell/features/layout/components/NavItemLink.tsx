@@ -31,7 +31,7 @@ const idleClasses: Record<NavItemVariant, string> = {
 export function NavItemLink({ item, variant }: NavItemLinkProps) {
   const { label, to, end, icon: Icon, preload, comingSoon } = item;
   const layout = cn(
-    "flex items-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "flex items-center transition-[background-color,color,scale] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring active:duration-75 motion-safe:active:scale-[0.97]",
     layoutClasses[variant],
   );
   const hideLabel = variant === "compact";
