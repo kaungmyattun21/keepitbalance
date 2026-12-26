@@ -6,12 +6,12 @@ import { financeKeys } from "../../../shared/query-keys.ts";
 import { TRANSACTIONS_PAGE_SIZE } from "../transaction-list-params.ts";
 import type { TransactionListParams } from "../types.ts";
 
-export function transactionsQuery({ month, page }: TransactionListParams) {
+export function transactionsQuery(params: TransactionListParams) {
   return queryOptions({
-    queryKey: financeKeys.transactionList({ month, page }),
+    queryKey: financeKeys.transactionList(params),
     queryFn: ({ signal }) =>
       api.get<Page<Transaction>>("/transactions", {
-        query: { month, page, pageSize: TRANSACTIONS_PAGE_SIZE },
+        query: { ...params, pageSize: TRANSACTIONS_PAGE_SIZE },
         signal,
       }),
   });

@@ -1,3 +1,4 @@
+import { useCurrentUser } from "@/modules/auth";
 import type { Bill } from "@keepitbalance/shared/finance";
 import {
   Dialog,
@@ -15,12 +16,18 @@ import { usePayBillForm } from "../hooks/use-pay-bill-form.ts";
 import type { PayBillFormOptions } from "../types.ts";
 
 function PaymentForm({ onCancel, ...options }: PayBillFormOptions & { onCancel: () => void }) {
+  const { currency } = useCurrentUser();
   const { form, formError, handleSubmit } = usePayBillForm(options);
   return (
     <FieldIdScope>
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <FormAlert message={formError} />
-        <TextField control={form.control} name="amount" label="Amount paid" inputMode="decimal" />
+        <TextField
+          control={form.control}
+          name="amount"
+          label={currency ? "Amount paid (" + currency + ")" : "Amount paid"}
+          inputMode="decimal"
+        />
         <TextField control={form.control} name="date" label="Payment date" type="date" />
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onCancel}>

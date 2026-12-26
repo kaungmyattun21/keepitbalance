@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/modules/auth";
+import { draftWarning, editableAmount, fitsCurrency } from "@keepitbalance/shared/currency";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -14,7 +16,8 @@ import type { ReceiptDraft } from "@keepitbalance/shared/receipts";
 import { parseQuickEntry, type QuickEntry } from "@keepitbalance/shared/quick-entry";
 import { toast } from "sonner";
 import { ApiError } from "@/shared/lib/api";
-import { formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+
 import { useCategoryGroups } from "../../../shared/hooks/use-category-groups.ts";
 import { financeKeys } from "../../../shared/query-keys.ts";
 import type { TransactionFormField, TransactionFormOptions } from "../types.ts";
@@ -29,10 +32,10 @@ function emptyFormValues(today: string): CreateTransactionInput {
   return { type: "expense", amount: "", date: today, categoryId: "", note: "" };
 }
 
-function formValuesOf(transaction: Transaction): CreateTransactionInput {
+function formValuesOf(transaction: Transaction, currency?: string | null): CreateTransactionInput {
   return {
     type: transaction.type,
-    amount: transaction.amount,
+    amount: editableAmount(transaction.amount, currency),
     date: transaction.date,
     categoryId: transaction.category.id,
     note: transaction.note ?? "",
@@ -40,12 +43,14 @@ function formValuesOf(transaction: Transaction): CreateTransactionInput {
   };
 }
 
-function describeTransaction(transaction: Transaction): string {
+function describeTransaction(transaction: Transaction, formatMoney: (amount: string) => string): string {
   const typeLabel = transaction.type === "income" ? "Income" : "Expense";
   return `${typeLabel} of ${formatMoney(transaction.amount)}`;
 }
 
 export function useTransactionForm({ categories, today, transaction, onSaved }: TransactionFormOptions) {
+  const { currency } = useCurrentUser();
+  const formatMoney = useMoneyFormatter();
   const queryClient = useQueryClient();
   const createTransaction = useCreateTransaction();
   const updateTransaction = useUpdateTransaction();
@@ -53,11 +58,12 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
   const [receiptUploading, setReceiptUploading] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const voiceRevision = useRef(0);
+  const [hasSuggestedAmount, setHasSuggestedAmount] = useState(false);
   const isEditing = transaction !== undefined;
 
   const form = useForm<CreateTransactionInput, unknown, CreateTransactionValues>({
     resolver: zodResolver(createTransactionSchema),
-    defaultValues: transaction ? formValuesOf(transaction) : emptyFormValues(today),
+    defaultValues: transaction ? formValuesOf(transaction, currency) : emptyFormValues(today),
   });
 
   // Subscribes to dirty state so getFieldState can tell user edits from spoken ones.
@@ -85,12 +91,24 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
     form.setValue("categoryId", "");
   }
 
+  function applySuggestedAmount(amount: string, source?: string | null) {
+    const warning = draftWarning(amount, source, currency);
+    if (warning) {
+      toast.warning(warning);
+      if (!hasSuggestedAmount || form.getFieldState("amount").isDirty) return;
+    }
+    // Use the suggestion as the baseline so subsequent edits are distinguishable from it.
+    setHasSuggestedAmount(!warning);
+    form.resetField("amount", { defaultValue: warning ? "" : editableAmount(amount, currency) });
+    if (warning) void form.trigger("amount");
+  }
+
   // Spoken details fill only fields the user has not changed, so speaking again can
   // correct an earlier attempt without overwriting anything typed by hand.
   function applyVoiceDraft(entry: QuickEntry, suggestedCategory?: string | null): QuickEntry {
     const revision = ++voiceRevision.current;
     const userEdited = (name: TransactionFormField) => Boolean(form.getFieldState(name).isDirty);
-    const fill = (name: "amount" | "date" | "note", value: string | undefined) => {
+    const fill = (name: "date" | "note", value: string | undefined) => {
       if (value && !userEdited(name)) form.setValue(name, value, { shouldValidate: name !== "note" });
     };
     const canChooseCategory = () => !userEdited("categoryId");
@@ -98,7 +116,7 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
 
     if (entry.type && entry.type !== form.getValues("type") && canChangeType())
       changeType(entry.type, { byUser: false });
-    fill("amount", entry.amount);
+    if (entry.amount && !userEdited("amount")) applySuggestedAmount(entry.amount, entry.detectedCurrency);
     fill("date", entry.date);
     fill("note", entry.note);
 
@@ -143,21 +161,26 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
   }
 
   function applyVoiceEntry(text: string): QuickEntry {
-    return applyVoiceDraft(parseQuickEntry(text, today));
+    return applyVoiceDraft(parseQuickEntry(text, today, Intl.NumberFormat().resolvedOptions().locale));
   }
 
   async function submitTransaction(values: CreateTransactionValues) {
+    if (!fitsCurrency(values.amount, currency)) {
+      form.setError("amount", { message: "Enter a whole amount for JPY." });
+      return;
+    }
     if (receiptUploading || voiceBusy) return;
     setFormError(null);
     try {
       if (transaction) {
         const saved = await updateTransaction.mutateAsync({ id: transaction.id, values });
-        toast.success(`${describeTransaction(saved)} updated.`);
+        toast.success(`${describeTransaction(saved, formatMoney)} updated.`);
         onSaved?.();
         return;
       }
       const saved = await createTransaction.mutateAsync(values);
-      toast.success(`${describeTransaction(saved)} added to ${saved.category.name}.`);
+      toast.success(`${describeTransaction(saved, formatMoney)} added to ${saved.category.name}.`);
+      setHasSuggestedAmount(false);
       form.reset({ ...values, amount: "", note: "", receiptId: undefined });
       onSaved?.();
     } catch (error) {
@@ -214,7 +237,7 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
     setVoiceBusy,
     selectReceipt: (id: string | undefined) => form.setValue("receiptId", id, { shouldDirty: true }),
     applyReceiptDraft: (draft: ReceiptDraft) => {
-      if (draft.total) form.setValue("amount", draft.total, { shouldDirty: true, shouldValidate: true });
+      if (draft.total) applySuggestedAmount(draft.total, draft.detectedCurrency);
       if (draft.date) form.setValue("date", draft.date, { shouldDirty: true, shouldValidate: true });
       if (draft.merchant) form.setValue("note", draft.merchant, { shouldDirty: true });
     },

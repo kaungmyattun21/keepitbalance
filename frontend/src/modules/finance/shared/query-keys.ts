@@ -3,7 +3,7 @@ export const financeKeys = {
   categoryGroups: () => [...financeKeys.all, "category-groups"] as const,
   categories: () => [...financeKeys.all, "categories"] as const,
   transactions: () => [...financeKeys.all, "transactions"] as const,
-  transactionList: (params: { month: string; page: number }) =>
+  transactionList: (params: { month: string; page: number; categoryId?: string }) =>
     [...financeKeys.transactions(), "list", params] as const,
   transactionSummary: (month: string) => [...financeKeys.transactions(), "summary", month] as const,
   bills: () => [...financeKeys.all, "bills"] as const,

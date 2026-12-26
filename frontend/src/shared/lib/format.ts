@@ -1,15 +1,17 @@
-export const CURRENCY_SYMBOL = "$";
+import { fractionDigits, fitsCurrency } from "@keepitbalance/shared/currency";
 
 type MoneyOptions = {
-  currency?: string;
+  currency?: string | null;
   locale?: string;
 };
 
 export function formatMoney(amount: string, { currency, locale }: MoneyOptions = {}): string {
+  const digits = fractionDigits(currency);
+  // Drafts and calculated averages can have more precision than a ledger entry.
   const formatter = new Intl.NumberFormat(locale, {
     ...(currency ? { style: "currency", currency } : { style: "decimal" }),
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: fitsCurrency(amount, currency) ? digits : 2,
   });
   return formatter.format(amount as Intl.StringNumericLiteral);
 }

@@ -20,6 +20,11 @@ export const listReceiptsQuerySchema = paginationQuerySchema.extend({
 export type ListReceiptsQuery = z.output<typeof listReceiptsQuerySchema>;
 
 export const receiptDraftSchema = z.object({
+  detectedCurrency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullable()
+    .optional(),
   merchant: z.string().nullable(),
   date: calendarDateSchema.nullable(),
   total: moneySchema.nullable(),

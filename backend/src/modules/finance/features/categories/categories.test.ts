@@ -112,7 +112,9 @@ describe("category and group management", () => {
     const groceries = essentials.categories.find(
       (category: { name: string }) => category.name === "Groceries",
     );
-    await agent.put("/api/v1/budgets").send({ budgets: [{ categoryId: groceries.id, amount: "100.20" }] });
+    await agent
+      .put("/api/v1/budgets")
+      .send({ month: "2026-09", budgets: [{ categoryId: groceries.id, amount: "100.20" }] });
     await agent
       .post("/api/v1/transactions")
       .send({ type: "expense", categoryId: groceries.id, amount: "20.10", date: "2026-09-01" });
@@ -137,7 +139,9 @@ describe("category and group management", () => {
   it("protects categories used only by a budget or only by a transaction", async () => {
     const { body } = await agent.get("/api/v1/categories?type=expense");
     const [budgeted, spent] = body.data;
-    await agent.put("/api/v1/budgets").send({ budgets: [{ categoryId: budgeted.id, amount: "10" }] });
+    await agent
+      .put("/api/v1/budgets")
+      .send({ month: "2026-09", budgets: [{ categoryId: budgeted.id, amount: "10" }] });
     await agent
       .post("/api/v1/transactions")
       .send({ type: "expense", categoryId: spent.id, amount: "1", date: "2026-09-01" });
@@ -235,7 +239,9 @@ describe("optional category icons", () => {
       .send({ type: "expense", categoryId: id, amount: "15", date: "2026-11-01" });
     expect(expense.status).toBe(201);
     expect(expense.body.category.icon).toBe("grocery");
-    await agent.put("/api/v1/budgets").send({ budgets: [{ categoryId: id, amount: "100" }] });
+    await agent
+      .put("/api/v1/budgets")
+      .send({ month: "2026-09", budgets: [{ categoryId: id, amount: "100" }] });
     const budgets = await agent.get("/api/v1/budgets?month=2026-11");
     expect(budgets.body.groups[0].budgets[0].category.icon).toBe("grocery");
     const summary = await agent.get("/api/v1/transactions/summary?month=2026-11");

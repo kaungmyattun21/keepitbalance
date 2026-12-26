@@ -4,7 +4,15 @@ import { dailyAllowance, heroFigure, monthElapsedShare } from "./hero-figure.ts"
 
 const summary = { month: "2026-12", net: "-12.50" } as TransactionSummary;
 const budgets = (totalBudget: string, totalSpent: string) =>
-  ({ month: "2026-12", totalBudget, totalSpent, groups: [] }) as MonthlyBudgets;
+  ({
+    month: "2026-12",
+    totalBudget,
+    totalSpent,
+    totalExpense: totalSpent,
+    outsideSpent: "0.00",
+    outside: [],
+    groups: [],
+  }) as MonthlyBudgets;
 
 describe("heroFigure", () => {
   it("always leads with the month's net", () => {
@@ -32,6 +40,16 @@ describe("heroFigure", () => {
 });
 
 describe("dailyAllowance", () => {
+  it("rounds down to a whole yen when splitting a JPY budget", () => {
+    expect(
+      dailyAllowance(
+        { remainingCents: 50000, remainingRatio: 1, spentShare: 0 },
+        "2026-12",
+        "2026-12-29",
+        100,
+      ),
+    ).toEqual({ cents: 16600, daysLeft: 3 });
+  });
   const left = (remainingCents: number) => ({ remainingCents, remainingRatio: 0.5, spentShare: 0.5 });
 
   it("spreads what is left over the remaining days, today included", () => {

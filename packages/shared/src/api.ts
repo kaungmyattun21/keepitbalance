@@ -6,6 +6,9 @@ export const ERROR_CODES = [
   "UNAUTHORIZED",
   "NOT_FOUND",
   "CONFLICT",
+  "CURRENCY_STALE",
+  "CURRENCY_LOCKED",
+  "CURRENCY_PRECISION_CONFLICT",
   "CATEGORY_IN_USE",
   "GROUP_NOT_EMPTY",
   "BILL_CHANGED",
@@ -43,6 +46,10 @@ export type Profile = {
   email: string;
   emailVerified: boolean;
   image: string | null;
+  currency: import("./currency.ts").CurrencyCode | null;
+  hasFinancialRecords: boolean;
+  fractionalReceiptDrafts: number;
+  fractionalBudgets: { id: string; category: string; month: string; singleMonth: boolean; amount: string }[];
   timezone: string;
   createdAt: string;
 };

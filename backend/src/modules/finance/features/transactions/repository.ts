@@ -1,4 +1,6 @@
 import type { Prisma, TransactionType } from "../../../../generated/prisma/client.ts";
+import { checkAmounts } from "../../../../shared/currency.ts";
+import type { CurrencyCode } from "@keepitbalance/shared/currency";
 import { prisma } from "../../../../shared/db.ts";
 
 const transactionSelect = {
@@ -16,6 +18,7 @@ const transactionSelect = {
 export type TransactionRow = Prisma.TransactionGetPayload<{ select: typeof transactionSelect }>;
 
 export type TransactionFilters = {
+  categoryId?: string;
   userId: string;
   type?: TransactionType;
   dateFrom: Date;
@@ -38,8 +41,15 @@ export function createTransaction(
   return tx.transaction.create({ data, select: transactionSelect });
 }
 
-export function withTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>) {
-  return prisma.$transaction(work);
+export function withTransaction<T>(
+  userId: string,
+  input: { amount: string; expectedCurrency?: CurrencyCode | null },
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+) {
+  return prisma.$transaction(async (tx) => {
+    await checkAmounts(tx, userId, input.expectedCurrency, [input.amount]);
+    return work(tx);
+  });
 }
 
 export async function lockReceipt(tx: Prisma.TransactionClient, userId: string, id: string) {
@@ -77,6 +87,7 @@ export async function findTransactionPage(
 ): Promise<{ rows: TransactionRow[]; total: number }> {
   const where = {
     userId: filters.userId,
+    categoryId: filters.categoryId,
     type: filters.type,
     date: { gte: filters.dateFrom, lt: filters.dateBefore },
   } satisfies Prisma.TransactionWhereInput;

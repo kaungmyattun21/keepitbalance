@@ -10,6 +10,7 @@ export type TransactionFormOptions = {
 };
 
 export type TransactionListParams = {
+  categoryId?: string;
   month: string;
   page: number;
 };

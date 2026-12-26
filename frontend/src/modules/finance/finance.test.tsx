@@ -102,6 +102,9 @@ function monthlyBudgetsResponse(month: string): MonthlyBudgets {
     month,
     totalBudget: "0.00",
     totalSpent: "0.00",
+    outside: [],
+    outsideSpent: "0.00",
+    totalExpense: "0.00",
     groups: storedBudgets.length
       ? [
           {
@@ -119,7 +122,17 @@ function monthlyBudgetsResponse(month: string): MonthlyBudgets {
 function budgetFixture(category: Category, amount: string, spent: string): Budget {
   const remainingCents = Math.round((Number(amount) - Number(spent)) * 100);
   const remaining = `${remainingCents < 0 ? "-" : ""}${(Math.abs(remainingCents) / 100).toFixed(2)}`;
-  return { id: `budget-${category.id}`, category, amount, spent, remaining };
+  return {
+    id: `budget-${category.id}`,
+    category,
+    amount,
+    spent,
+    remaining,
+    singleMonth: false,
+    rollover: false,
+    available: amount,
+    carried: "0.00",
+  };
 }
 
 const requestedMonths = () =>
@@ -566,9 +579,11 @@ describe("budgets", () => {
     expect(await screen.findByText("Budgets saved.")).toBeTruthy();
     const [request] = server.calls("PUT /api/v1/budgets");
     expect(await request!.json()).toEqual({
+      month: thisMonth,
+      scope: "future",
       budgets: [
-        { categoryId: groceries.id, amount: "412.30" },
-        { categoryId: transport.id, amount: "0.20" },
+        { categoryId: groceries.id, amount: "412.30", rollover: false },
+        { categoryId: transport.id, amount: "0.20", rollover: false },
       ],
     });
     expect(await screen.findByRole("region", { name: "Monthly budgets" })).toBeTruthy();
@@ -595,6 +610,66 @@ describe("budgets", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Set up budgets" }));
     expect(await budgetForm()).toBeTruthy();
+  });
+
+  it("saves a one-month change with rollover for the displayed month", async () => {
+    server.on("PUT /api/v1/budgets", () => json(200, monthlyBudgetsResponse("2026-09")));
+    renderFinance("/budgets?month=2026-09");
+    const form = await budgetForm();
+    await userEvent.selectOptions(form.getByRole("combobox"), "month");
+    await userEvent.type(form.getByLabelText("Monthly budget for Groceries"), "75");
+    await userEvent.click(form.getByRole("checkbox", { name: /Roll over .*Groceries/ }));
+    await userEvent.click(form.getByRole("button", { name: "Save budgets" }));
+    await waitFor(() => expect(server.calls("PUT /api/v1/budgets")).toHaveLength(1));
+    expect(await server.calls("PUT /api/v1/budgets")[0]!.json()).toMatchObject({
+      month: "2026-09",
+      scope: "month",
+      budgets: [{ categoryId: groceries.id, amount: "75.00", rollover: true }],
+    });
+  });
+
+  it("allows a one-month limit to recur without retyping its amount", async () => {
+    storedBudgets = [{ ...budgetFixture(groceries, "150.00", "0.00"), singleMonth: true }];
+    server.on("PUT /api/v1/budgets", () => json(200, monthlyBudgetsResponse(thisMonth)));
+    renderFinance("/budgets");
+    await userEvent.click(await screen.findByRole("button", { name: "Manage budgets" }));
+    const form = within(await screen.findByRole("dialog", { name: "Manage budgets" }));
+    await userEvent.click(form.getByRole("checkbox", { name: /Keep this one-month limit for Groceries/ }));
+    await userEvent.click(form.getByRole("button", { name: "Save budgets" }));
+    await waitFor(() => expect(server.calls("PUT /api/v1/budgets")).toHaveLength(1));
+    expect(await server.calls("PUT /api/v1/budgets")[0]!.json()).toMatchObject({
+      scope: "future",
+      budgets: [{ categoryId: groceries.id, amount: "150.00", promote: true }],
+    });
+  });
+
+  it("shows spending even if no category has a limit", async () => {
+    server.on("GET /api/v1/budgets", () =>
+      json(200, {
+        ...monthlyBudgetsResponse("2026-09"),
+        totalExpense: "29.00",
+        outsideSpent: "29.00",
+        outside: [{ categoryId: groceries.id, name: groceries.name, spent: "29.00" }],
+      }),
+    );
+    renderFinance("/budgets?month=2026-09");
+    expect(await screen.findByText("29.00 total expenses")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("link", { name: /Groceries/ }).getAttribute("href")).toBe(
+      `/transactions?month=2026-09&categoryId=${groceries.id}`,
+    );
+  });
+
+  it("opens the selected month's category transactions from a budget", async () => {
+    storedBudgets = [budgetFixture(groceries, "100.00", "30.00")];
+    renderFinance("/budgets?month=2026-09");
+    await userEvent.click(await screen.findByRole("link", { name: /Groceries/ }));
+    expect(await screen.findByRole("link", { name: "Back to budgets" })).toBeTruthy();
+    expect(
+      server
+        .calls("GET /api/v1/transactions")
+        .some((request) => new URL(request.url).searchParams.get("categoryId") === groceries.id),
+    ).toBe(true);
   });
 
   it("shows spending against each budget and edits them with the same form", async () => {
@@ -652,7 +727,9 @@ describe("budgets", () => {
     await userEvent.click(form.getByRole("button", { name: "Save budgets" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await server.calls("PUT /api/v1/budgets")[0]!.json()).toEqual({
-      budgets: [{ categoryId: transport.id, amount: "100.00" }],
+      month: thisMonth,
+      scope: "future",
+      budgets: [{ categoryId: transport.id, amount: "100.00", rollover: false }],
     });
     expect(
       within(screen.getByRole("region", { name: "Monthly budgets" })).queryByText("Groceries"),
@@ -685,7 +762,11 @@ describe("budgets", () => {
       expect(server.calls("PUT /api/v1/budgets")).toHaveLength(0);
       await userEvent.click(form.getByRole("button", { name: "Save budgets" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(await server.calls("PUT /api/v1/budgets")[0]!.json()).toEqual({ budgets: [] });
+      expect(await server.calls("PUT /api/v1/budgets")[0]!.json()).toEqual({
+        month: thisMonth,
+        scope: "future",
+        budgets: [],
+      });
       expect(await screen.findByRole("heading", { name: "No budgets yet" })).toBeTruthy();
       await userEvent.click(screen.getByRole("button", { name: "Set up budgets" }));
       const setup = await budgetForm();

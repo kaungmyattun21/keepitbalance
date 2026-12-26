@@ -32,21 +32,20 @@ export async function createTransaction(
     date: toDbDate(input.date),
     note: input.note ?? null,
   };
-  const row = input.receiptId
-    ? await repository.withTransaction(async (tx) => {
-        const receipt = await repository.lockReceipt(tx, userId, input.receiptId!);
-        if (!receipt) throw notFound("Receipt not found");
-        // A retried submission of the same uploaded file returns its original transaction.
-        if (receipt.transactionId) {
-          const existing = await repository.findTransactionResponse(receipt.transactionId, userId, tx);
-          if (!existing) throw notFound("Transaction not found");
-          return existing;
-        }
-        const created = await repository.createTransaction(data, tx);
-        await repository.attachReceipt(tx, receipt.id, created.id);
-        return repository.findTransactionResponse(created.id, userId, tx).then((row) => row!);
-      })
-    : await repository.createTransaction(data);
+  const row = await repository.withTransaction(userId, input, async (tx) => {
+    if (!input.receiptId) return repository.createTransaction(data, tx);
+    const receipt = await repository.lockReceipt(tx, userId, input.receiptId);
+    if (!receipt) throw notFound("Receipt not found");
+    // A retried submission of the same uploaded file returns its original transaction.
+    if (receipt.transactionId) {
+      const existing = await repository.findTransactionResponse(receipt.transactionId, userId, tx);
+      if (!existing) throw notFound("Transaction not found");
+      return existing;
+    }
+    const created = await repository.createTransaction(data, tx);
+    await repository.attachReceipt(tx, receipt.id, created.id);
+    return repository.findTransactionResponse(created.id, userId, tx).then((row) => row!);
+  });
 
   return toTransactionResponse(row);
 }
@@ -71,7 +70,13 @@ export async function listTransactions(
   const { from, before } = monthDateRange(month);
 
   const { rows, total } = await repository.findTransactionPage(
-    { userId, type: query.type && toDbType[query.type], dateFrom: from, dateBefore: before },
+    {
+      userId,
+      categoryId: query.categoryId,
+      type: query.type && toDbType[query.type],
+      dateFrom: from,
+      dateBefore: before,
+    },
     { page: query.page, pageSize: query.pageSize },
   );
 
@@ -126,23 +131,22 @@ export async function updateTransaction(
     date: toDbDate(input.date),
     note: input.note ?? null,
   } satisfies Prisma.TransactionUncheckedUpdateInput;
-  const row = input.receiptId
-    ? await repository.withTransaction(async (tx) => {
-        const current = await repository.lockTransaction(tx, userId, transactionId);
-        if (!current) throw notFound("Transaction not found");
-        if (current.receipt && current.receipt.id !== input.receiptId) {
-          throw conflict("CONFLICT", "This transaction already has a receipt.");
-        }
-        const receipt = await repository.lockReceipt(tx, userId, input.receiptId!);
-        if (!receipt) throw notFound("Receipt not found");
-        if (receipt.transactionId && receipt.transactionId !== transactionId) {
-          throw conflict("CONFLICT", "This receipt is already attached to another transaction.");
-        }
-        await repository.updateTransaction(transactionId, userId, data, tx);
-        await repository.attachReceipt(tx, receipt.id, transactionId);
-        return repository.findTransactionResponse(transactionId, userId, tx).then((row) => row!);
-      })
-    : await repository.updateTransaction(transactionId, userId, data);
+  const row = await repository.withTransaction(userId, input, async (tx) => {
+    if (!input.receiptId) return repository.updateTransaction(transactionId, userId, data, tx);
+    const current = await repository.lockTransaction(tx, userId, transactionId);
+    if (!current) throw notFound("Transaction not found");
+    if (current.receipt && current.receipt.id !== input.receiptId) {
+      throw conflict("CONFLICT", "This transaction already has a receipt.");
+    }
+    const receipt = await repository.lockReceipt(tx, userId, input.receiptId);
+    if (!receipt) throw notFound("Receipt not found");
+    if (receipt.transactionId && receipt.transactionId !== transactionId) {
+      throw conflict("CONFLICT", "This receipt is already attached to another transaction.");
+    }
+    await repository.updateTransaction(transactionId, userId, data, tx);
+    await repository.attachReceipt(tx, receipt.id, transactionId);
+    return repository.findTransactionResponse(transactionId, userId, tx).then((row) => row!);
+  });
 
   return toTransactionResponse(row);
 }

@@ -2,7 +2,8 @@ import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import type { Transaction } from "@keepitbalance/shared/finance";
 import { Pencil, Trash2, Paperclip } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import { formatCalendarDate, formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+import { formatCalendarDate } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 
 type TransactionListItemProps = {
@@ -20,6 +21,7 @@ export function TransactionListItem({
   onDelete,
   onView,
 }: TransactionListItemProps) {
+  const formatMoney = useMoneyFormatter();
   const isIncome = transaction.type === "income";
   const note = transaction.note?.trim();
   const formattedDate = formatCalendarDate(transaction.date);
@@ -65,7 +67,7 @@ export function TransactionListItem({
       </button>
       <p
         className={cn(
-          "max-w-[32cqi] min-w-0 text-right text-row wrap-anywhere",
+          "max-w-[32cqi] min-w-0 text-right text-row font-bold wrap-anywhere",
           isIncome ? "text-income" : "text-expense",
         )}
       >

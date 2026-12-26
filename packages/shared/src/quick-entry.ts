@@ -1,6 +1,8 @@
+import { detectCurrency, parseAmountInput } from "./currency.ts";
 import { NOTE_MAX_LENGTH, type TransactionType } from "./finance.ts";
 
 export type QuickEntry = {
+  detectedCurrency?: string;
   amount?: string;
   date?: string;
   type?: TransactionType;
@@ -100,7 +102,7 @@ export function normalizeMyanmarDigits(text: string): string {
   return text.replace(/[၀-၉]/g, (digit) => String(digit.charCodeAt(0) - 0x1040));
 }
 
-export function parseQuickEntry(text: string, today: string): QuickEntry {
+export function parseQuickEntry(text: string, today: string, locale?: string): QuickEntry {
   let rest = normalizeMyanmarDigits(text.trim()).replace(REPEATED_WORDS, "$1");
   const entry: QuickEntry = {};
 
@@ -114,6 +116,10 @@ export function parseQuickEntry(text: string, today: string): QuickEntry {
     rest = rest.replace(date.phrase, " ");
   }
 
+  const detected = detectCurrency(rest);
+  if (detected) entry.detectedCurrency = detected;
+  if (locale)
+    rest = rest.replace(/\d+(?:[.,\u00a0\u202f]\d+)+/gu, (token) => parseAmountInput(token, locale));
   const amount = findAmount(rest);
   if (amount) {
     entry.amount = amount.amount;

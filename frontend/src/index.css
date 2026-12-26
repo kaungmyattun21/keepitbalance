@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/nunito/wght.css";
+@import "@fontsource-variable/quicksand/wght.css";
 @import "@fontsource-variable/fredoka/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Quicksand Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Fredoka Variable", ui-sans-serif, system-ui, sans-serif;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);

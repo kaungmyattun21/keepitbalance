@@ -14,6 +14,11 @@ const extractionSchema = z.strictObject({
   rawText: z.string(),
   merchant: z.string().nullable(),
   date: z.string().nullable(),
+  detectedCurrency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullable()
+    .optional(),
   total: z.string().nullable(),
 });
 
@@ -24,6 +29,7 @@ Use only clearly visible evidence. Return null for missing, unreadable, or ambig
 - documentType: receipt, bank_transfer, or unknown if this is not a recognizable payment document.
 - merchant: the actual business name, or the recipient (payee) on a bank transfer slip. Avoid the sender, bank logo, generic headers, and item names.
 - date: the purchase or transfer date in Gregorian YYYY-MM-DD. Convert explicit Thai Buddhist years and Thai digits. Leave ambiguous short years or dates null.
+- detectedCurrency: return an ISO 4217 code only when explicitly identified. Return null for ambiguous symbols such as $ or ¥. Never infer from location or language.
 - total: the final paid amount (including applicable taxes and discounts) as a decimal string without grouping separators or currency symbols. Use the transferred amount for a bank slip. Do not select a separate subtotal, tax, fee, cash tendered, or change amount as the total. Leave conflicting totals null.
 For an unknown document, return null for merchant, date and total.`;
 
@@ -95,5 +101,15 @@ export async function extractGeminiReceipt(
   if (!date) warnings.push("Choose the purchase date; a single unambiguous date was not found.");
   if (!total) warnings.push("Enter the total; a single clear total was not found.");
 
-  return { rawText, draft: receiptDraftSchema.parse({ merchant, date, total, warnings }) };
+  const detectedCurrency = extraction.detectedCurrency ?? recognized.detectedCurrency;
+  return {
+    rawText,
+    draft: receiptDraftSchema.parse({
+      merchant,
+      date,
+      total,
+      warnings,
+      ...(detectedCurrency ? { detectedCurrency } : {}),
+    }),
+  };
 }

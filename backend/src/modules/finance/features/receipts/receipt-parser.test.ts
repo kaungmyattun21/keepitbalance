@@ -140,3 +140,14 @@ describe("receipt parser", () => {
     expect(parseReceipt("Shop\nQTY\nAMOUNT\n12.00").total).toBeNull();
   });
 });
+
+it("preserves an explicit currency for draft review", () => {
+  expect(parseReceipt("Coffee shop\nTOTAL THB 85.00").detectedCurrency).toBe("THB");
+  for (const price of ["USD85.00", "85.00USD"]) {
+    expect(parseReceipt("Coffee shop\nTOTAL " + price)).toMatchObject({
+      total: "85.00",
+      detectedCurrency: "USD",
+    });
+  }
+  expect(parseReceipt("Coffee shop\nTOTAL $85.00").detectedCurrency).toBeUndefined();
+});

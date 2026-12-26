@@ -50,15 +50,18 @@ export async function createBill(userId: string, input: CreateBillValues): Promi
   await requireExpenseCategory(userId, input.categoryId);
   return toBillResponse(
     await writeBill(() =>
-      repository.createBill({
-        userId,
-        name: input.name,
-        amount: input.amount,
-        categoryId: input.categoryId,
-        frequency: toDbFrequency[input.frequency],
-        nextDueDate: toDbDate(input.nextDueDate),
-        recurrenceAnchor: toDbDate(input.nextDueDate),
-      }),
+      repository.createBill(
+        {
+          userId,
+          name: input.name,
+          amount: input.amount,
+          categoryId: input.categoryId,
+          frequency: toDbFrequency[input.frequency],
+          nextDueDate: toDbDate(input.nextDueDate),
+          recurrenceAnchor: toDbDate(input.nextDueDate),
+        },
+        input.expectedCurrency,
+      ),
     ),
   );
 }
@@ -70,17 +73,23 @@ export async function updateBill(userId: string, id: string, input: UpdateBillVa
   const nextDueDate = toDbDate(input.nextDueDate);
   const frequency = toDbFrequency[input.frequency];
   const row = await writeBill(() =>
-    repository.updateBill(userId, id, existing.updatedAt, {
-      name: input.name,
-      amount: input.amount,
-      categoryId: input.categoryId,
-      frequency,
-      nextDueDate,
-      recurrenceAnchor:
-        existing.frequency !== frequency || existing.nextDueDate.getTime() !== nextDueDate.getTime()
-          ? nextDueDate
-          : existing.recurrenceAnchor,
-    }),
+    repository.updateBill(
+      userId,
+      id,
+      existing.updatedAt,
+      {
+        name: input.name,
+        amount: input.amount,
+        categoryId: input.categoryId,
+        frequency,
+        nextDueDate,
+        recurrenceAnchor:
+          existing.frequency !== frequency || existing.nextDueDate.getTime() !== nextDueDate.getTime()
+            ? nextDueDate
+            : existing.recurrenceAnchor,
+      },
+      input.expectedCurrency,
+    ),
   );
   if (!row) throw changed();
   return toBillResponse(row);
@@ -105,7 +114,13 @@ export async function payBill(userId: string, id: string, input: PayBillValues):
   );
   if (nextDueDate.getUTCFullYear() > 9999)
     throw badRequest("VALIDATION_ERROR", "The next due date is outside the supported calendar range.");
-  const result = await repository.payBill(existing, toDbDate(input.date), input.amount, nextDueDate);
+  const result = await repository.payBill(
+    existing,
+    toDbDate(input.date),
+    input.amount,
+    nextDueDate,
+    input.expectedCurrency,
+  );
   if (!result) throw changed();
   return { bill: toBillResponse(result.bill), transactionId: result.transactionId };
 }

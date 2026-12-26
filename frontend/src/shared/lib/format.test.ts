@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { formatCalendarDate, formatDateTime, formatMoney, formatMonth } from "./format.ts";
 
 describe("formatMoney", () => {
+  it("respects currency precision and the independent display locale", () => {
+    expect(formatMoney("1234.00", { currency: "JPY", locale: "ja-JP" })).toBe("￥1,234");
+    expect(formatMoney("1234.50", { currency: "EUR", locale: "de-DE" })).toBe("1.234,50 €");
+    expect(formatMoney("1234.50", { currency: "THB", locale: "th-TH" })).toBe("฿1,234.50");
+    expect(formatMoney("1234.50", { currency: "MMK", locale: "my-MM" })).toContain("၁,၂၃၄.၅၀");
+  });
   it("formats a decimal string with 2 decimals and grouping", () => {
     expect(formatMoney("3000.00", { locale: "en-US" })).toBe("3,000.00");
     expect(formatMoney("5", { locale: "en-US" })).toBe("5.00");

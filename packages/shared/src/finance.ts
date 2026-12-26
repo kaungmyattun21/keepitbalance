@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { currencySchema } from "./currency.ts";
 import { calendarDateSchema, moneySchema, monthSchema, paginationQuerySchema } from "./schemas.ts";
 
 export const NOTE_MAX_LENGTH = 500;
@@ -115,6 +116,7 @@ export const listCategoriesQuerySchema = z.object({ type: transactionTypeSchema.
 export type ListCategoriesQuery = z.output<typeof listCategoriesQuerySchema>;
 
 export const createTransactionSchema = z.object({
+  expectedCurrency: currencySchema.nullable().optional(),
   type: transactionTypeSchema,
   amount: positiveMoneySchema,
   date: calendarDateSchema,
@@ -136,6 +138,7 @@ export const transactionParamsSchema = z.object({ id: z.uuid("Invalid transactio
 export type TransactionParams = z.output<typeof transactionParamsSchema>;
 
 export const listTransactionsQuerySchema = paginationQuerySchema.extend({
+  categoryId: z.uuid().optional(),
   month: monthSchema.optional(),
   type: transactionTypeSchema.optional(),
 });
@@ -192,11 +195,16 @@ export const budgetsQuerySchema = z.object({ month: monthSchema.optional() });
 export type BudgetsQuery = z.output<typeof budgetsQuerySchema>;
 
 export const budgetEntrySchema = z.object({
+  promote: z.boolean().optional(),
+  rollover: z.boolean().optional(),
   categoryId: z.uuid("Choose a category."),
   amount: positiveMoneySchema,
 });
 
 export const replaceBudgetsSchema = z.object({
+  month: monthSchema.optional(),
+  scope: z.enum(["month", "future"]).optional(),
+  expectedCurrency: currencySchema.nullable().optional(),
   budgets: z
     .array(budgetEntrySchema)
     .max(BUDGETS_MAX, `At most ${BUDGETS_MAX} budgets.`)
@@ -210,6 +218,10 @@ export type ReplaceBudgetsInput = z.input<typeof replaceBudgetsSchema>;
 export type ReplaceBudgetsValues = z.output<typeof replaceBudgetsSchema>;
 
 export type Budget = {
+  singleMonth: boolean;
+  rollover: boolean;
+  carried: string;
+  available: string;
   id: string;
   category: Category;
   amount: string;
@@ -228,6 +240,9 @@ export type BudgetGroup = {
 export type MonthlyBudgets = {
   month: string;
   totalBudget: string;
+  outsideSpent: string;
+  totalExpense: string;
+  outside: { categoryId: string; name: string; spent: string }[];
   totalSpent: string;
   groups: BudgetGroup[];
 };
@@ -236,6 +251,7 @@ export const billFrequencySchema = z.enum(["weekly", "monthly", "yearly"]);
 export type BillFrequency = z.output<typeof billFrequencySchema>;
 export const billParamsSchema = z.object({ id: z.uuid("Invalid bill id.") });
 export const createBillSchema = z.object({
+  expectedCurrency: currencySchema.nullable().optional(),
   name: z.string().trim().min(1, "Enter a bill name.").max(100, "Name must be at most 100 characters."),
   amount: positiveMoneySchema,
   categoryId: z.uuid("Choose an expense category."),
@@ -244,6 +260,7 @@ export const createBillSchema = z.object({
 });
 export const updateBillSchema = createBillSchema.extend({ updatedAt: z.iso.datetime() });
 export const payBillSchema = z.object({
+  expectedCurrency: currencySchema.nullable().optional(),
   dueDate: calendarDateSchema,
   date: calendarDateSchema,
   amount: positiveMoneySchema,

@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/modules/auth";
+import { localAmount } from "@keepitbalance/shared/currency";
 import { FieldIdScope } from "@/shared/components/form/FieldIdScope";
 import { FormAlert } from "@/shared/components/form/FormAlert";
 import { TextField } from "@/shared/components/form/TextField";
@@ -8,6 +10,7 @@ import type { BillFormOptions } from "../types.ts";
 import { useBillForm } from "../hooks/use-bill-form.ts";
 
 export function BillForm({ onCancel, ...options }: BillFormOptions & { onCancel: () => void }) {
+  const { currency } = useCurrentUser();
   const { form, formError, categoryOptions, handleSubmit } = useBillForm(options);
   return (
     <FieldIdScope>
@@ -19,9 +22,9 @@ export function BillForm({ onCancel, ...options }: BillFormOptions & { onCancel:
             <TextField
               control={form.control}
               name="amount"
-              label="Expected amount"
+              label={currency ? "Expected amount (" + currency + ")" : "Expected amount"}
               inputMode="decimal"
-              placeholder="0.00"
+              placeholder={currency === "JPY" ? "0" : localAmount("0.00")}
             />
             <SelectField
               control={form.control}

@@ -1,11 +1,15 @@
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
+import { formatMonth } from "@/shared/lib/format";
 import { useId } from "react";
 import { Controller } from "react-hook-form";
 import { FormAlert } from "@/shared/components/form/FormAlert";
 import { Button } from "@/shared/components/ui/button";
 import { FieldError } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
-import { formatMoney } from "@/shared/lib/format";
+import { localAmount, parseAmountInput } from "@keepitbalance/shared/currency";
+import { useCurrentUser } from "@/modules/auth";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+
 import { cn } from "@/shared/lib/utils";
 import { useBudgetForm } from "../hooks/use-budget-form.ts";
 import type { BudgetFormOptions } from "../types.ts";
@@ -16,10 +20,13 @@ type BudgetFormProps = BudgetFormOptions & {
 };
 
 export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
+  const formatMoney = useMoneyFormatter();
+  const { currency } = useCurrentUser();
   const idPrefix = useId();
   const {
     form,
     fields,
+    scope,
     groups,
     rows,
     formError,
@@ -31,6 +38,9 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
     handleSubmit,
   } = useBudgetForm(options);
   const { isSubmitting } = form.formState;
+  const exceptions = new Set(
+    options.budgets.filter((budget) => budget.singleMonth).map((budget) => budget.category.id),
+  );
   const iconByCategoryId = new Map(
     options.expenseGroups.flatMap((group) =>
       group.categories.map((category) => [category.id, category.icon] as const),
@@ -41,6 +51,13 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
     <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-6">
         <FormAlert message={formError} />
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          Apply changes from {formatMonth(options.month)}
+          <select className="h-10 rounded-lg border bg-card px-3" {...form.register("scope")}>
+            <option value="future">This month and future months</option>
+            <option value="month">This month only</option>
+          </select>
+        </label>
 
         {fields.length === 0 ? (
           <p className="text-sm text-muted-foreground">You don't have any expense categories yet.</p>
@@ -97,10 +114,13 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
                             <div className="flex flex-col gap-1.5">
                               <Input
                                 {...amountField}
-                                onChange={(event) => changeAmount(index, event.target.value)}
+                                value={localAmount(amountField.value)}
+                                onChange={(event) =>
+                                  changeAmount(index, parseAmountInput(event.target.value))
+                                }
                                 inputMode="decimal"
-                                placeholder="0.00"
-                                aria-label={`Monthly budget for ${field.categoryName}`}
+                                placeholder={currency === "JPY" ? "0" : localAmount("0.00")}
+                                aria-label={`Monthly budget for ${field.categoryName}${currency ? " (" + currency + ")" : ""}`}
                                 aria-invalid={fieldState.invalid}
                                 aria-describedby={fieldState.invalid ? errorId : undefined}
                                 className={cn("text-right tabular-nums", !selected && "opacity-60")}
@@ -109,6 +129,27 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
                             </div>
                           )}
                         />
+                        {selected && scope === "future" && exceptions.has(field.categoryId) && (
+                          <label className="col-span-2 flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              className="size-4 accent-brand"
+                              {...form.register(`rows.${index}.promote`)}
+                            />
+                            Keep this one-month limit for {field.categoryName} in future months
+                          </label>
+                        )}
+                        {selected && (
+                          <label className="col-span-2 flex items-center gap-2 text-sm text-muted-foreground">
+                            <input
+                              type="checkbox"
+                              className="size-4 accent-brand"
+                              aria-label={`Roll over unused money for ${field.categoryName}`}
+                              {...form.register(`rows.${index}.rollover`)}
+                            />
+                            Roll over unused money
+                          </label>
+                        )}
                       </li>
                     );
                   })}
@@ -124,9 +165,9 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
             "No categories selected."
           ) : (
             <>
-              Total budget{" "}
+              Monthly limits{" "}
               <span className="font-semibold text-foreground tabular-nums">{formatMoney(monthlyTotal)}</span>{" "}
-              per month across {selectedCount} {selectedCount === 1 ? "category" : "categories"}
+              across {selectedCount} {selectedCount === 1 ? "category" : "categories"}
             </>
           )}
         </p>

@@ -25,7 +25,7 @@ export function AppLayout({ navItems, headerActions, banner, bottomAction }: App
     </>
   );
   return (
-    <div className="flex min-h-svh bg-background">
+    <div className="flex min-h-dvh flex-col bg-background md:min-h-svh md:flex-row">
       <SkipLink />
       <NavigationProgress />
       <Sidebar navItems={navItems} />
@@ -34,7 +34,7 @@ export function AppLayout({ navItems, headerActions, banner, bottomAction }: App
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}
-          className="min-w-0 flex-1 pt-5 pr-[max(1.25rem,env(safe-area-inset-right))] pb-[calc(var(--app-bottom-nav-height)+1.5rem)] pl-[max(1.25rem,env(safe-area-inset-left))] outline-none sm:px-6 md:px-10 md:pt-10 md:pb-16"
+          className="min-w-0 flex-1 pt-5 pr-[max(1.25rem,env(safe-area-inset-right))] pb-3 pl-[max(1.25rem,env(safe-area-inset-left))] outline-none sm:px-6 md:px-10 md:pt-10 md:pb-16"
         >
           <div className={inlineHeader ? "mx-auto w-full max-w-[70rem]" : "mx-auto w-full max-w-5xl"}>
             {banner}

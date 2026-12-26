@@ -6,7 +6,8 @@ import { useCurrentUser } from "@/modules/auth";
 import { Pagination } from "@/shared/components/Pagination";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
-import { formatMoney, formatMonth } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+import { formatMonth } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { dayHeading, groupTransactionsByDay } from "../group-transactions-by-day.ts";
 import { useCreatedTransactionId } from "../hooks/use-create-transaction.ts";
@@ -18,10 +19,11 @@ import { TransactionListItem } from "./TransactionListItem.tsx";
 import { TransactionDetailsDialog } from "./TransactionDetailsDialog.tsx";
 
 export function TransactionList({ categories }: { categories: Category[] }) {
+  const formatMoney = useMoneyFormatter();
   const user = useCurrentUser();
   const today = todayIn(user.timezone ?? "UTC");
-  const { month, page, showPage } = useTransactionListParams();
-  const transactionPage = useTransactions({ month, page });
+  const { month, page, categoryId, showPage } = useTransactionListParams();
+  const transactionPage = useTransactions({ month, page, categoryId });
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null);
   const [viewingTransaction, setViewingTransaction] = useState<Transaction | null>(null);
@@ -70,7 +72,7 @@ export function TransactionList({ categories }: { categories: Category[] }) {
                 </h3>
                 <p
                   className={cn(
-                    "text-right text-body font-semibold wrap-anywhere tabular-nums",
+                    "text-right text-body font-bold wrap-anywhere tabular-nums",
                     day.netSign === "+" && "text-income",
                     day.netSign === "−" && "text-expense",
                     day.netSign === "" && "text-muted-foreground",

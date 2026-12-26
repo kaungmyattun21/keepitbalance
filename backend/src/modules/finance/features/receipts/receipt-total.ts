@@ -1,6 +1,6 @@
 import { moneySchema } from "@keepitbalance/shared/schemas";
 
-const currency = /(?:US\$|THB|USD|GBP|EUR|BAHT|บาท|[$฿£€])/gi;
+const currency = /(?:US\$|THB|USD|GBP|EUR|JPY|MMK|ကျပ်|円|BAHT|บาท|[$฿£€])/gi;
 const ignored =
   /\b(?:sub\s*total|subtotal|tax|vat|cash|change|tendered|savings?|discount|balance\s+(?:before|after))\b|ยอดก่อน|ภาษี|เงินทอน|ค่าธรรมเนียม|ส่วนลด/i;
 const pricePattern =

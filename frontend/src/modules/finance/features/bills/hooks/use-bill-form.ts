@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/modules/auth";
+import { editableAmount, fitsCurrency } from "@keepitbalance/shared/currency";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createBillSchema, type CreateBillInput, type CreateBillValues } from "@keepitbalance/shared/finance";
@@ -11,6 +13,7 @@ import type { BillFormOptions } from "../types.ts";
 import { useSaveBill } from "./use-bill-mutations.ts";
 
 export function useBillForm({ bill, groups, today, onSaved }: BillFormOptions) {
+  const { currency } = useCurrentUser();
   const queryClient = useQueryClient();
   const saveBill = useSaveBill();
   const [formError, setFormError] = useState<string | null>(null);
@@ -19,7 +22,7 @@ export function useBillForm({ bill, groups, today, onSaved }: BillFormOptions) {
     defaultValues: bill
       ? {
           name: bill.name,
-          amount: bill.amount,
+          amount: editableAmount(bill.amount, currency),
           categoryId: bill.category.id,
           frequency: bill.frequency,
           nextDueDate: bill.nextDueDate,
@@ -43,6 +46,10 @@ export function useBillForm({ bill, groups, today, onSaved }: BillFormOptions) {
     );
 
   async function save(values: CreateBillValues) {
+    if (!fitsCurrency(values.amount, currency)) {
+      form.setError("amount", { message: "Enter a whole amount for JPY." });
+      return;
+    }
     setFormError(null);
     try {
       await saveBill.mutateAsync(

@@ -129,6 +129,7 @@ beforeEach(() => {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
+  client.setQueryData(["auth", "session"], { user: { currency: null } });
   client.setQueryData(financeKeys.categoryGroups(), [
     { id: groupId, name: "Lifestyle", type: "expense", categories: [eatingOut, groceries] },
     { id: incomeGroupId, name: "Income", type: "income", categories: [salary] },
@@ -178,6 +179,18 @@ describe("voice entry in the transaction form", () => {
       note: "Coffee",
       categoryId: eatingOut.id,
     });
+  });
+
+  it("clears a previous voice amount when a correction uses another currency", async () => {
+    client.setQueryData(["auth", "session"], { user: { currency: "USD" } });
+    renderForm();
+    await speak("coffee 50 USD");
+    expect(input("Amount (USD)").value).toBe("50");
+    await speak("tea 80 EUR");
+    expect(input("Amount (USD)").value).toBe("");
+    await userEvent.type(input("Amount (USD)"), "75");
+    await speak("tea 80 EUR");
+    expect(input("Amount (USD)").value).toBe("75");
   });
 
   it("switches to income and picks a category named in the sentence", async () => {

@@ -1,9 +1,11 @@
+import { useCurrentUser } from "@/modules/auth";
 import type { MonthlyBudgets, TransactionSummary } from "@keepitbalance/shared/finance";
 import { ArrowDownLeft, ArrowUpRight, Plus } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
-import { formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+
 import { cn } from "@/shared/lib/utils";
 import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
 import { useRollingNumber } from "../../../shared/hooks/use-rolling-number.ts";
@@ -32,12 +34,12 @@ const barColors: Partial<Record<MascotState, string>> = {
   steady: "bg-champagne",
 };
 
-function budgetLine(budget: BudgetStatus): string {
+function budgetLine(budget: BudgetStatus, formatMoney: (amount: string) => string): string {
   if (budget.remainingCents < 0) return `Over by ${formatMoney(centsToAmount(budget.remainingCents))}`;
   return `${formatMoney(centsToAmount(budget.remainingCents))} left · ${Math.round(budget.remainingRatio * 100)}%`;
 }
 
-function allowanceLine({ cents, daysLeft }: DailyAllowance): string {
+function allowanceLine({ cents, daysLeft }: DailyAllowance, formatMoney: (amount: string) => string): string {
   const amount = formatMoney(centsToAmount(cents));
   return daysLeft === 1 ? `${amount} left to spend today` : `${amount} a day for the ${daysLeft} days left`;
 }
@@ -51,8 +53,10 @@ export function SummaryStats({
   monthlyBudgets: MonthlyBudgets;
   today: string;
 }) {
+  const formatMoney = useMoneyFormatter();
   const { netCents, budget } = heroFigure(summary, monthlyBudgets);
-  const allowance = dailyAllowance(budget, summary.month, today);
+  const { currency } = useCurrentUser();
+  const allowance = dailyAllowance(budget, summary.month, today, currency === "JPY" ? 100 : 1);
   const rolling = useRollingNumber(netCents);
   const elapsedShare = monthElapsedShare(summary.month, today);
   const { state, reason } = mascotMood(budget, elapsedShare);
@@ -68,7 +72,7 @@ export function SummaryStats({
         <div className="flex min-w-0 items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-body text-muted-foreground">Net this month</p>
-            <p className={cn("mt-1.5 text-hero wrap-anywhere", netCents < 0 && "text-expense")}>
+            <p className={cn("mt-1.5 font-heading text-hero wrap-anywhere", netCents < 0 && "text-expense")}>
               <span className="sr-only">
                 {sign}
                 {formatMoney(centsToAmount(netCents))}
@@ -89,7 +93,7 @@ export function SummaryStats({
                 budget && budget.remainingCents < 0 ? "text-expense" : "text-muted-foreground",
               )}
             >
-              {budget ? budgetLine(budget) : "No budget set"}
+              {budget ? budgetLine(budget, formatMoney) : "No budget set"}
             </p>
             <Link
               to={budgetsLink}
@@ -117,7 +121,9 @@ export function SummaryStats({
               )}
             </div>
           )}
-          {allowance && <p className="text-body font-medium tabular-nums">{allowanceLine(allowance)}</p>}
+          {allowance && (
+            <p className="text-body font-medium tabular-nums">{allowanceLine(allowance, formatMoney)}</p>
+          )}
           <p className="text-body leading-relaxed text-muted-foreground">{moodCaptions[reason]}</p>
         </div>
       </Card>

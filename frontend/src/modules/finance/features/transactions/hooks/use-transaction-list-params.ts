@@ -5,15 +5,16 @@ import { readTransactionListParams } from "../transaction-list-params.ts";
 export function useTransactionListParams() {
   const user = useCurrentUser();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { month, page } = readTransactionListParams(searchParams, user.timezone ?? "UTC");
+  const { month, page, categoryId } = readTransactionListParams(searchParams, user.timezone ?? "UTC");
 
+  const filter: Record<string, string> = categoryId ? { categoryId } : {};
   function showMonth(nextMonth: string) {
-    setSearchParams({ month: nextMonth }, { preventScrollReset: true });
+    setSearchParams({ month: nextMonth, ...filter }, { preventScrollReset: true });
   }
 
   function showPage(nextPage: number) {
-    setSearchParams({ month, page: String(nextPage) }, { preventScrollReset: true });
+    setSearchParams({ month, page: String(nextPage), ...filter }, { preventScrollReset: true });
   }
 
-  return { month, page, showMonth, showPage };
+  return { month, page, categoryId, showMonth, showPage };
 }

@@ -3,7 +3,8 @@ import type { Budget, MonthlyBudgets } from "@keepitbalance/shared/finance";
 import { ArrowRight, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import { SectionCard } from "@/shared/components/SectionCard";
-import { formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+
 import { Button } from "@/shared/components/ui/button";
 import { BudgetProgressItem } from "../../../shared/components/BudgetProgressItem.tsx";
 
@@ -21,6 +22,7 @@ export function BudgetHighlights({
   monthlyBudgets: MonthlyBudgets;
   className?: string;
 }) {
+  const formatMoney = useMoneyFormatter();
   const used =
     Number(monthlyBudgets.totalBudget) > 0
       ? Math.round((Number(monthlyBudgets.totalSpent) / Number(monthlyBudgets.totalBudget)) * 100)
@@ -39,8 +41,8 @@ export function BudgetHighlights({
     offset += length;
   }
   const needsAttention = budgets
-    .filter((budget) => shareUsed(budget.spent, budget.amount) >= ATTENTION_SHARE)
-    .sort((left, right) => shareUsed(right.spent, right.amount) - shareUsed(left.spent, left.amount))
+    .filter((budget) => shareUsed(budget.spent, budget.available) >= ATTENTION_SHARE)
+    .sort((left, right) => shareUsed(right.spent, right.available) - shareUsed(left.spent, left.available))
     .slice(0, HIGHLIGHT_COUNT);
 
   return (
@@ -95,7 +97,7 @@ export function BudgetHighlights({
               <p className="text-xs text-muted-foreground">
                 Budget used{used > 100 && <span className="font-medium text-expense"> · Over budget</span>}
               </p>
-              <p className="mt-1 font-medium wrap-anywhere tabular-nums">
+              <p className="mt-1 font-bold wrap-anywhere tabular-nums">
                 {formatMoney(monthlyBudgets.totalSpent)}
               </p>
               <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">
@@ -113,7 +115,7 @@ export function BudgetHighlights({
               <p className="mb-4 text-xs font-medium text-muted-foreground">Needs attention</p>
               <ul className="flex flex-col gap-5">
                 {needsAttention.map((budget) => (
-                  <BudgetProgressItem key={budget.id} budget={budget} />
+                  <BudgetProgressItem key={budget.id} budget={budget} month={monthlyBudgets.month} />
                 ))}
               </ul>
             </>
