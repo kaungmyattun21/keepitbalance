@@ -8,7 +8,7 @@ export function BottomNav({ navItems, action }: { navItems: NavItem[]; action?: 
     <nav
       aria-label="Main"
       data-slot="bottom-navigation"
-      className="fixed inset-x-0 bottom-0 z-40 flex h-(--app-bottom-nav-height) items-stretch border-t border-border bg-card/95 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(0.5rem,env(safe-area-inset-left))] backdrop-blur-xl md:hidden"
+      className="sticky bottom-0 z-40 flex h-(--app-bottom-nav-height) shrink-0 items-stretch border-t border-border bg-card/95 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(0.5rem,env(safe-area-inset-left))] backdrop-blur-xl md:hidden"
     >
       {navItems.slice(0, middle).map((item) => (
         <NavItemLink key={item.to} item={item} variant="bottom" />

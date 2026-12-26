@@ -12,7 +12,8 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { ApiError } from "@/shared/lib/api";
-import { formatCalendarDate, formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+import { formatCalendarDate } from "@/shared/lib/format";
 import { useDeleteTransaction } from "../hooks/use-delete-transaction.ts";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 
@@ -22,6 +23,7 @@ type DeleteTransactionDialogProps = {
 };
 
 export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransactionDialogProps) {
+  const formatMoney = useMoneyFormatter();
   const deleteTransaction = useDeleteTransaction();
 
   async function confirmDelete(event: MouseEvent) {

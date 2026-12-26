@@ -15,7 +15,7 @@ import { useTransactionListParams } from "./hooks/use-transaction-list-params.ts
 export function TransactionsPage() {
   const user = useCurrentUser();
   const categories = useCategories();
-  const { month, page, showMonth } = useTransactionListParams();
+  const { month, page, categoryId, showMonth } = useTransactionListParams();
   const { pathname, search } = useLocation();
   const headerActions = useOutletContext<ReactNode>();
 
@@ -40,7 +40,21 @@ export function TransactionsPage() {
         <div className="hidden items-center gap-1 border-l pl-3 md:flex">{headerActions}</div>
       </div>
 
-      <TransactionTotals month={month} />
+      {categoryId ? (
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 text-sm">
+          <strong className="mr-auto wrap-anywhere">
+            {categories.find((category) => category.id === categoryId)?.name ?? "Selected category"}
+          </strong>
+          <Link className="underline" to={`/budgets?month=${month}`}>
+            Back to budgets
+          </Link>
+          <Link className="underline" to={`/transactions?month=${month}`}>
+            All transactions
+          </Link>
+        </div>
+      ) : (
+        <TransactionTotals month={month} />
+      )}
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 @min-[52rem]/finance:grid-cols-[minmax(0,1fr)_22rem] @5xl/finance:gap-6">
         <TransactionList key={`${month}-${page}`} categories={categories} />
         <section

@@ -3,7 +3,7 @@ import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import type { CategoryTotal } from "@keepitbalance/shared/finance";
 import { ArrowUpRight } from "lucide-react";
 import { SectionCard } from "@/shared/components/SectionCard";
-import { formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 
 type CategoryBreakdownProps = {
   title: string;
@@ -18,6 +18,7 @@ export function CategoryBreakdown({
   categoryTotals,
   grandTotal,
 }: CategoryBreakdownProps) {
+  const formatMoney = useMoneyFormatter();
   const total = Number(grandTotal);
   const categories = [...categoryTotals].sort((a, b) => Number(b.total) - Number(a.total));
   return (
@@ -32,7 +33,7 @@ export function CategoryBreakdown({
       ) : (
         <>
           <p className="text-xs text-muted-foreground">Total spent</p>
-          <p className="mt-1 text-2xl font-medium tracking-tight wrap-anywhere tabular-nums">
+          <p className="mt-1 text-2xl font-bold tracking-tight wrap-anywhere tabular-nums">
             {formatMoney(grandTotal)}
           </p>
           <div aria-hidden className="mt-5 mb-6 flex h-2.5 overflow-hidden rounded-full bg-muted">
@@ -61,7 +62,7 @@ export function CategoryBreakdown({
                   </span>
                 </span>
                 <span className="max-w-full text-right text-sm wrap-anywhere tabular-nums">
-                  <span className="block font-medium">{formatMoney(category.total)}</span>
+                  <span className="block font-bold">{formatMoney(category.total)}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {Math.round(total > 0 ? (Number(category.total) / total) * 100 : 0)}%
                   </span>

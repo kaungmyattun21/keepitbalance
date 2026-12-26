@@ -1,3 +1,4 @@
+import { checkAmounts } from "../../../../shared/currency.ts";
 import { createHash } from "node:crypto";
 import type { ConfirmReceiptValues, ReceiptDetail, UploadReceipt } from "@keepitbalance/shared/receipts";
 import type { Page } from "@keepitbalance/shared/api";
@@ -92,6 +93,7 @@ export async function retryReceipt(userId: string, id: string) {
 
 export async function confirmReceipt(userId: string, id: string, input: ConfirmReceiptValues) {
   return prisma.$transaction(async (tx) => {
+    await checkAmounts(tx, userId, input.expectedCurrency, [input.amount]);
     await tx.$queryRaw`SELECT id FROM receipts WHERE id = ${id}::uuid AND user_id = ${userId}::uuid FOR UPDATE`;
     const receipt = await tx.receipt.findFirst({ where: { id, userId }, select: receiptSelect });
     if (!receipt) throw notFound("Receipt not found");

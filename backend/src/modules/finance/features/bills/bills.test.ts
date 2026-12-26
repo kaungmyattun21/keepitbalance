@@ -78,7 +78,7 @@ describe("bills", () => {
   it("records the actual amount and payment date and updates monthly budgets and summary", async () => {
     const bill = await create();
     const user = await prisma.user.findUniqueOrThrow({ where: { email: testUser.email } });
-    await agent.put("/api/v1/budgets").send({ budgets: [{ categoryId, amount: "100" }] });
+    await agent.put("/api/v1/budgets").send({ month: "2026-02", budgets: [{ categoryId, amount: "100" }] });
     const response = await agent
       .post(`/api/v1/bills/${bill.id}/payments`)
       .send(payment(bill, { amount: "40.10", date: "2026-02-03" }));

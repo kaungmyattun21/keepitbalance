@@ -1,7 +1,6 @@
 import { currentMonthIn } from "@keepitbalance/shared/dates";
 import type { BudgetsQuery, MonthlyBudgets, ReplaceBudgetsValues } from "@keepitbalance/shared/finance";
 import { badRequest, notFound } from "../../../../shared/errors.ts";
-import { monthDateRange } from "../../shared/calendar-date.ts";
 import { toMonthlyBudgets } from "./budget-response.ts";
 import * as repository from "./repository.ts";
 
@@ -11,20 +10,8 @@ export async function getMonthlyBudgets(
   query: BudgetsQuery,
 ): Promise<MonthlyBudgets> {
   const month = query.month ?? currentMonthIn(timezone);
-  const { from, before } = monthDateRange(month);
-
-  const budgets = await repository.findBudgets(userId);
-  const spending =
-    budgets.length === 0
-      ? []
-      : await repository.sumExpensesByCategory(
-          userId,
-          budgets.map((budget) => budget.category.id),
-          from,
-          before,
-        );
-
-  return toMonthlyBudgets({ month, budgets, spending });
+  const { rules, spending } = await repository.readPlan(userId, month);
+  return toMonthlyBudgets({ month, rules, spending });
 }
 
 export async function replaceBudgets(
@@ -44,6 +31,7 @@ export async function replaceBudgets(
     }
   }
 
-  await repository.replaceBudgets(userId, input.budgets);
-  return getMonthlyBudgets(userId, timezone, {});
+  const month = input.month ?? currentMonthIn(timezone);
+  await repository.replaceBudgets(userId, month, input);
+  return getMonthlyBudgets(userId, timezone, { month });
 }

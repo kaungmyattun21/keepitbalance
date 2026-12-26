@@ -1,3 +1,4 @@
+import { detectCurrency } from "@keepitbalance/shared/currency";
 import type { ReceiptDraft } from "@keepitbalance/shared/receipts";
 import { findMerchant, isBankSlip } from "./receipt-merchant.ts";
 import { findReceiptDate } from "./receipt-date.ts";
@@ -17,7 +18,9 @@ export function parseReceipt(text: string, confidence?: number): ReceiptDraft {
   const merchant = findMerchant(lines, bankSlip);
   const { date, warnings: dateWarnings } = findReceiptDate(normalized);
   const total = findReceiptTotal(lines, bankSlip);
+  const detectedCurrency = detectCurrency(normalized);
   return {
+    ...(detectedCurrency ? { detectedCurrency } : {}),
     merchant,
     date,
     total,

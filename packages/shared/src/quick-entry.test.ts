@@ -61,12 +61,14 @@ describe("parseQuickEntry", () => {
 
   it("reads Burmese numerals, currency labels and relative dates from browser dictation", () => {
     expect(parse("မနေ့က ကော်ဖီ ၈၅ ဘတ် ကုန်တယ်။")).toEqual({
+      detectedCurrency: "THB",
       type: "expense",
       amount: "85",
       date: "2026-11-23",
       note: "ကော်ဖီ",
     });
     expect(parse("ဒီနေ့ လစာ ၃၀,၀၀၀ ဘတ် ရတယ်")).toEqual({
+      detectedCurrency: "THB",
       type: "income",
       amount: "30000",
       date: today,

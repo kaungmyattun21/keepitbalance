@@ -262,7 +262,9 @@ describe("receipt jobs", () => {
     const id = await upload();
     expect((await agent.post(`/api/v1/receipts/${id}/confirm`).send(purchase())).status).toBe(409);
     await processReceipt(await fetchJob(), async () => text);
-    await agent.put("/api/v1/budgets").send({ budgets: [{ categoryId, amount: "100.00" }] });
+    await agent
+      .put("/api/v1/budgets")
+      .send({ month: "2026-11", budgets: [{ categoryId, amount: "100.00" }] });
     const responses = await Promise.all([
       agent.post(`/api/v1/receipts/${id}/confirm`).send(purchase()),
       agent.post(`/api/v1/receipts/${id}/confirm`).send(purchase()),

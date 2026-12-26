@@ -13,8 +13,7 @@ export function ManageBudgetsDrawer({ onDismiss, ...options }: ManageBudgetsDraw
       <SheetHeader>
         <SheetTitle>{mode === "setup" ? "Set up your monthly budgets" : "Manage budgets"}</SheetTitle>
         <SheetDescription>
-          Pick the expense categories you want to limit. Budgets repeat every month, and unspent money doesn't
-          carry over. Clear an amount or uncheck its category to remove a budget when you save.
+          Clear an amount to remove a limit. With rollover enabled, only unused money carries forward.
         </SheetDescription>
       </SheetHeader>
       <BudgetForm {...options} mode={mode} onDismiss={onDismiss} />

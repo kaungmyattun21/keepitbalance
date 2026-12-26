@@ -37,10 +37,14 @@ export function dailyAllowance(
   budget: BudgetStatus | null,
   month: string,
   today: string,
+  incrementCents = 1,
 ): DailyAllowance | null {
   if (!budget || budget.remainingCents <= 0 || today.slice(0, 7) !== month) return null;
   const daysLeft = daysInMonth(month) - Number(today.slice(8, 10)) + 1;
-  return { cents: Math.floor(budget.remainingCents / daysLeft), daysLeft };
+  return {
+    cents: Math.floor(budget.remainingCents / (daysLeft * incrementCents)) * incrementCents,
+    daysLeft,
+  };
 }
 
 export function monthElapsedShare(month: string, today: string): number {

@@ -31,6 +31,14 @@ export function FinanceOverviewPage() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <DocumentTitle title="Finance overview" />
+      {!user.currency && (
+        <Link
+          to="/settings"
+          className="self-start text-sm font-medium text-brand underline underline-offset-4"
+        >
+          Choose currency
+        </Link>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="hidden text-title font-heading md:block">{formatMonth(month)} overview</h2>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">

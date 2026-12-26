@@ -6,7 +6,8 @@ import type { Bill } from "@keepitbalance/shared/finance";
 import { SectionCard } from "@/shared/components/SectionCard";
 import { Button } from "@/shared/components/ui/button";
 import { SheetTrigger } from "@/shared/components/ui/sheet";
-import { formatMoney, formatCalendarDate } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+import { formatCalendarDate } from "@/shared/lib/format";
 import { sumMoney } from "@/shared/lib/money";
 
 type BillListProps = {
@@ -42,6 +43,7 @@ function StatusChip({ status, paidLabel }: { status: BillStatus; paidLabel?: str
 }
 
 export function BillList({ title, bills, paid = false, today, onEdit, onPay, onDelete }: BillListProps) {
+  const formatMoney = useMoneyFormatter();
   if (!bills.length) return null;
   return (
     <SectionCard
@@ -88,7 +90,7 @@ export function BillList({ title, bills, paid = false, today, onEdit, onPay, onD
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cn(
-                    "w-full min-w-0 text-row wrap-anywhere @2xl/section:mr-2 @2xl/section:w-auto",
+                    "w-full min-w-0 text-row font-bold wrap-anywhere @2xl/section:mr-2 @2xl/section:w-auto",
                   )}
                 >
                   {paid && (

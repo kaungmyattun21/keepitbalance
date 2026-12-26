@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/modules/auth";
+import { editableAmount, fitsCurrency } from "@keepitbalance/shared/currency";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { positiveMoneySchema, replaceBudgetsSchema } from "@keepitbalance/shared/finance";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,11 +15,14 @@ import { useReplaceBudgets } from "./use-replace-budgets.ts";
 
 const budgetFormSchema = z
   .object({
+    scope: z.enum(["month", "future"]),
     rows: z.array(
       z.object({
         categoryId: z.string(),
         categoryName: z.string(),
         selected: z.boolean(),
+        promote: z.boolean(),
+        rollover: z.boolean(),
         amount: z.string(),
       }),
     ),
@@ -38,26 +43,31 @@ const budgetFormSchema = z
 
 const BUDGET_AMOUNT_PATH = /^budgets\.(\d+)\.amount$/;
 
-export function useBudgetForm({ expenseGroups, budgets, onSaved }: BudgetFormOptions) {
+export function useBudgetForm({ expenseGroups, budgets, month, onSaved }: BudgetFormOptions) {
+  const { currency } = useCurrentUser();
   const queryClient = useQueryClient();
   const replaceBudgets = useReplaceBudgets();
   const [formError, setFormError] = useState<string | null>(null);
-  const budgetAmounts = new Map(budgets.map((budget) => [budget.category.id, budget.amount]));
+  const limits = new Map(budgets.map((budget) => [budget.category.id, budget]));
 
   const form = useForm<BudgetFormValues>({
     resolver: zodResolver(budgetFormSchema),
     defaultValues: {
+      scope: "future",
       rows: expenseGroups
         .flatMap((group) => group.categories)
         .map((category) => ({
           categoryId: category.id,
           categoryName: category.name,
-          selected: budgetAmounts.has(category.id),
-          amount: budgetAmounts.get(category.id) ?? "",
+          selected: limits.has(category.id),
+          promote: false,
+          rollover: limits.get(category.id)?.rollover ?? false,
+          amount: editableAmount(limits.get(category.id)?.amount ?? "", currency),
         })),
     },
   });
   const { fields, replace } = useFieldArray({ control: form.control, name: "rows" });
+  const scope = useWatch({ control: form.control, name: "scope" });
   const rows = useWatch({ control: form.control, name: "rows" });
   const selectedRows = rows.filter((row) => row.selected);
   const monthlyTotal = sumMoney(selectedRows.map((row) => row.amount));
@@ -87,8 +97,20 @@ export function useBudgetForm({ expenseGroups, budgets, onSaved }: BudgetFormOpt
   async function saveBudgets(values: BudgetFormValues) {
     setFormError(null);
     const chosenRows = values.rows.filter((row) => row.selected);
+    const invalid = values.rows.findIndex((row) => row.selected && !fitsCurrency(row.amount, currency));
+    if (invalid >= 0) {
+      form.setError(`rows.${invalid}.amount`, { message: "Enter a whole amount for JPY." });
+      return;
+    }
     const request = replaceBudgetsSchema.safeParse({
-      budgets: chosenRows.map((row) => ({ categoryId: row.categoryId, amount: row.amount })),
+      month,
+      scope: values.scope,
+      budgets: chosenRows.map((row) => ({
+        categoryId: row.categoryId,
+        amount: row.amount,
+        ...(values.scope === "future" && row.promote ? { promote: true } : {}),
+        rollover: row.rollover,
+      })),
     });
     if (!request.success) {
       setFormError(request.error.issues[0]?.message ?? "Check your budgets and try again.");
@@ -129,6 +151,7 @@ export function useBudgetForm({ expenseGroups, budgets, onSaved }: BudgetFormOpt
   return {
     form,
     fields,
+    scope,
     groups: expenseGroups.map((group) => ({
       ...group,
       indices: fields.flatMap((field, index) =>

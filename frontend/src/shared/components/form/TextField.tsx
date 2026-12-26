@@ -1,3 +1,4 @@
+import { localAmount, parseAmountInput } from "@keepitbalance/shared/currency";
 import type { HTMLAttributes } from "react";
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/components/ui/field";
@@ -54,6 +55,13 @@ export function TextField<T extends FieldValues>({
               <Input
                 {...field}
                 id={fieldId}
+                {...(inputMode === "decimal"
+                  ? {
+                      value: localAmount(field.value ?? ""),
+                      onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+                        field.onChange(parseAmountInput(event.target.value)),
+                    }
+                  : {})}
                 type={type}
                 inputMode={inputMode}
                 autoComplete={autoComplete}

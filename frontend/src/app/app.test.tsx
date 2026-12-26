@@ -56,6 +56,9 @@ beforeEach(() => {
     json(200, {
       month: new URL(request.url).searchParams.get("month"),
       totalBudget: "0.00",
+      outside: [],
+      outsideSpent: "0.00",
+      totalExpense: "0.00",
       totalSpent: "0.00",
       groups: [],
     }),
@@ -283,7 +286,7 @@ describe("quick transaction log", () => {
     await userEvent.click(drawer.getByRole("button", { name: "Show keypad" }));
     expect(drawer.getByRole("group", { name: "Amount keypad" })).toBeTruthy();
 
-    await userEvent.click(drawer.getByRole("button", { name: "Save Expense -$123.45" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Expense -123.45" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
     expect(await screen.findByText("Expense of 123.45 added to Groceries.")).toBeTruthy();
     expect(await server.calls("POST /api/v1/transactions")[0]!.json()).toEqual({
@@ -320,7 +323,7 @@ describe("quick transaction log", () => {
     await userEvent.click(drawer.getByRole("radio", { name: "Income" }));
     await chooseCategory("Salary");
     await userEvent.click(drawer.getByRole("button", { name: "5" }));
-    await userEvent.click(drawer.getByRole("button", { name: "Save Income +$5.00" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Income +5.00" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
     expect(await server.calls("POST /api/v1/transactions")[0]!.json()).toMatchObject({
       type: "income",
@@ -343,7 +346,7 @@ describe("quick transaction log", () => {
     server.on("POST /api/v1/transactions", () =>
       json(500, { error: { code: "INTERNAL_ERROR", message: "Couldn't save this transaction." } }),
     );
-    await userEvent.click(drawer.getByRole("button", { name: "Save Income +$42.00" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Income +42.00" }));
     expect(await drawer.findByText("Couldn't save this transaction.")).toBeTruthy();
     expect((drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("42");
     expect(drawer.getByRole("radio", { name: "Salary" }).getAttribute("aria-checked")).toBe("true");
@@ -354,7 +357,7 @@ describe("quick transaction log", () => {
         finish = () => resolve(json(201, savedTransaction(values)));
       });
     });
-    await userEvent.click(drawer.getByRole("button", { name: "Save Income +$42.00" }));
+    await userEvent.click(drawer.getByRole("button", { name: "Save Income +42.00" }));
     await waitFor(() => expect(finish).toBeTypeOf("function"));
     expect((drawer.getByRole("button", { name: "Saving…" }) as HTMLButtonElement).disabled).toBe(true);
     expect((drawer.getByRole("button", { name: "1" }) as HTMLButtonElement).disabled).toBe(true);
@@ -395,7 +398,7 @@ describe("quick transaction log", () => {
     const summary = within(drawer.getByLabelText("Scanned receipt"));
     expect(summary.getByText("Fresh Market")).toBeTruthy();
     expect(summary.getByText(formatCalendarDate("2026-10-01"))).toBeTruthy();
-    expect(summary.getByText("$325.00")).toBeTruthy();
+    expect(summary.getByText("325.00")).toBeTruthy();
     expect((drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("325");
     const date = drawer.getByRole("button", { name: "Date" }) as HTMLButtonElement;
     expect(date.value).toBe("2026-10-01");
@@ -425,5 +428,80 @@ describe("quick transaction log", () => {
     const reopened = await openLog();
     expect((reopened.drawer.getByLabelText("Amount") as HTMLInputElement).value).toBe("");
     expect(server.calls("POST /api/v1/transactions")).toHaveLength(0);
+  });
+});
+
+describe("currency settings", () => {
+  it("retains the saved code when a change fails", async () => {
+    session = sessionFixture({ currency: "EUR" });
+    server.on("GET /api/v1/me", () => json(200, { ...session!.user, hasFinancialRecords: false }));
+    server.on("PATCH /api/v1/me/currency", () =>
+      json(400, { error: { code: "VALIDATION_ERROR", message: "Choose another currency." } }),
+    );
+    renderAt("/settings");
+    const select = await screen.findByRole("combobox", { name: "Currency" });
+    await userEvent.selectOptions(select, "USD");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Choose another currency.");
+    expect(queryClient.getQueryData<{ user: { currency: string } }>(["auth", "session"])?.user.currency).toBe(
+      "EUR",
+    );
+  });
+  it("opens from the overview, previews JPY, and applies it to the session", async () => {
+    server.on("GET /api/v1/me", () =>
+      json(200, { ...session!.user, currency: null, hasFinancialRecords: false }),
+    );
+    server.on("PATCH /api/v1/me/currency", async (request) => {
+      expect(await request.json()).toEqual({ currency: "JPY", expectedCurrency: null });
+      session = sessionFixture({ currency: "JPY" });
+      return json(200, { ...session.user, hasFinancialRecords: false });
+    });
+    renderAt("/");
+    await userEvent.click(await screen.findByRole("link", { name: "Choose currency" }));
+    const picker = await screen.findByRole("combobox", { name: "Currency" });
+    await userEvent.selectOptions(picker, "JPY");
+    expect(screen.getByText("¥12,345")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryData<{ user: { currency: string } }>(["auth", "session"])?.user.currency,
+      ).toBe("JPY"),
+    );
+  });
+  it("submits the reviewed fractional limit with the first JPY selection", async () => {
+    const rule = {
+      id: crypto.randomUUID(),
+      category: "Groceries",
+      month: "0000-01",
+      amount: "10.50",
+      singleMonth: false,
+    };
+    server.on("GET /api/v1/me", () =>
+      json(200, { ...session!.user, currency: null, hasFinancialRecords: true, fractionalBudgets: [rule] }),
+    );
+    server.on("PATCH /api/v1/me/currency", () =>
+      json(200, { ...session!.user, currency: "JPY", hasFinancialRecords: true }),
+    );
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderAt("/settings");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Currency" }), "JPY");
+    await userEvent.type(screen.getByLabelText(/Groceries .*Original recurring limit/), "10");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(server.calls("PATCH /api/v1/me/currency")).toHaveLength(1));
+    expect(await server.calls("PATCH /api/v1/me/currency")[0]!.json()).toEqual({
+      currency: "JPY",
+      expectedCurrency: null,
+      budgetCorrections: [{ id: rule.id, previousAmount: "10.50", amount: "10" }],
+    });
+    confirm.mockRestore();
+  });
+
+  it("locks a saved currency when the account has records", async () => {
+    session = sessionFixture({ currency: "USD" });
+    server.on("GET /api/v1/me", () => json(200, { ...session!.user, hasFinancialRecords: true }));
+    renderAt("/settings");
+    const picker = await screen.findByRole("combobox", { name: "Currency" });
+    expect((picker as HTMLSelectElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 });

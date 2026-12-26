@@ -3,7 +3,8 @@ import { ArrowRight, CalendarClock, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 import { SectionCard } from "@/shared/components/SectionCard";
 import { Button } from "@/shared/components/ui/button";
-import { formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+
 import { sumMoney } from "@/shared/lib/money";
 import { cn } from "@/shared/lib/utils";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
@@ -19,6 +20,7 @@ type UpcomingBillsProps = {
 };
 
 export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBillsProps) {
+  const formatMoney = useMoneyFormatter();
   const upcoming = upcomingBills(bills, today);
   const totalDue = sumMoney(upcoming.map(({ bill }) => bill.amount));
   const exceedsBudget = budgetRemainingCents !== null && toCents(totalDue) > budgetRemainingCents;
@@ -81,9 +83,7 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
                     {dueLabel(daysUntilDue)}
                   </p>
                 </div>
-                <span className="shrink-0 text-body font-medium tabular-nums">
-                  {formatMoney(bill.amount)}
-                </span>
+                <span className="shrink-0 text-body font-bold tabular-nums">{formatMoney(bill.amount)}</span>
               </li>
             ))}
           </ul>

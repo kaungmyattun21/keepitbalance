@@ -1,3 +1,4 @@
+import { decimalSeparator, localAmount } from "@keepitbalance/shared/currency";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Controller } from "react-hook-form";
@@ -11,7 +12,8 @@ import { FormAlert } from "@/shared/components/form/FormAlert";
 import { CalendarPopover } from "@/shared/components/ui/date-picker";
 import { Button } from "@/shared/components/ui/button";
 import { FieldError } from "@/shared/components/ui/field";
-import { CURRENCY_SYMBOL, formatCalendarDate, formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+import { formatCalendarDate } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
 import { categoryGroupsQuery } from "../../../shared/hooks/use-category-groups.ts";
@@ -26,7 +28,10 @@ import { VoiceLogRow } from "../../voice-entry/components/VoiceLogRow.tsx";
 const actionButton = "h-11 rounded-xl bg-card text-sm font-semibold";
 
 function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: () => void }) {
+  const formatMoney = useMoneyFormatter();
+
   const user = useCurrentUser();
+  const { currency } = user;
   const { pathname, search } = useLocation();
   const today = todayIn(user.timezone ?? "UTC");
   const [keypadOpen, setKeypadOpen] = useState(true);
@@ -117,16 +122,16 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
                   income ? "text-income" : "text-foreground",
                 )}
               >
-                <span aria-hidden>{CURRENCY_SYMBOL}</span>
-                {/* The hidden copy sizes the input so that the symbol stays against the digits. */}
+                <span className="mr-2 text-sm font-medium text-muted-foreground">{currency}</span>
+                {/* The hidden copy keeps the input as wide as the typed digits. */}
                 <span className="inline-grid min-w-0">
                   <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre">
-                    {amount || "0"}
+                    {localAmount(amount) || "0"}
                   </span>
                   <input
                     {...form.register("amount")}
                     id="quick-transaction-amount"
-                    value={amount}
+                    value={localAmount(amount)}
                     size={1}
                     readOnly
                     inputMode="none"
@@ -208,14 +213,20 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
                     key={key}
                     type="button"
                     variant="ghost"
-                    disabled={pending}
+                    disabled={pending || (currency === "JPY" && key === ".")}
                     aria-label={
                       key === "." ? "Decimal point" : key === "Backspace" ? "Delete last digit" : key
                     }
                     className="h-[clamp(2.75rem,5.6dvh,3.5rem)] rounded-xl border border-border bg-card text-xl font-semibold tabular-nums hover:bg-muted motion-safe:active:scale-95"
                     onClick={() => pressKey(key)}
                   >
-                    {key === "Backspace" ? <Delete className="size-5" aria-hidden /> : key}
+                    {key === "Backspace" ? (
+                      <Delete className="size-5" aria-hidden />
+                    ) : key === "." ? (
+                      decimalSeparator()
+                    ) : (
+                      key
+                    )}
                   </Button>
                 ))}
               </div>
@@ -243,7 +254,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
             {saving
               ? "Saving…"
               : `Save ${income ? "Income" : "Expense"}${
-                  Number(amount) > 0 ? ` ${income ? "+" : "-"}${CURRENCY_SYMBOL}${formatMoney(amount)}` : ""
+                  Number(amount) > 0 ? ` ${income ? "+" : "-"}${formatMoney(amount)}` : ""
                 }`}
           </Button>
         </div>

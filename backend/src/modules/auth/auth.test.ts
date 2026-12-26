@@ -111,6 +111,10 @@ describe("sessions", () => {
       emailVerified: false,
       image: null,
       timezone: "Asia/Yangon",
+      currency: null,
+      hasFinancialRecords: false,
+      fractionalBudgets: [],
+      fractionalReceiptDrafts: 0,
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
   });

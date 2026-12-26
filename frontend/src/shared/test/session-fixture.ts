@@ -1,4 +1,6 @@
-export function sessionFixture(user: Partial<{ name: string; email: string; emailVerified: boolean }> = {}) {
+export function sessionFixture(
+  user: Partial<{ currency: string | null; name: string; email: string; emailVerified: boolean }> = {},
+) {
   const now = new Date().toISOString();
   return {
     session: {

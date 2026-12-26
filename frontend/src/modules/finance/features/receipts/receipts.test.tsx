@@ -68,6 +68,7 @@ beforeEach(() => {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
+  client.setQueryData(["auth", "session"], { user: { currency: null } });
   client.setQueryData(financeKeys.categoryGroups(), [
     { id: category.groupId, name: "Essentials", type: "expense", categories: [category] },
   ]);
@@ -106,6 +107,34 @@ afterEach(() => {
 });
 
 describe("receipt in the transaction form", () => {
+  it("clears the prior scanned amount when the replacement has a different currency", async () => {
+    client.setQueryData(["auth", "session"], { user: { currency: "USD" } });
+    renderForm();
+    const amount = screen.getByLabelText("Amount (USD)") as HTMLInputElement;
+    await upload();
+    await userEvent.click(await screen.findByRole("button", { name: "Use scanned details" }));
+    expect(amount.value).toBe("6.05");
+    await userEvent.click(screen.getByRole("button", { name: "Remove receipt from form" }));
+    if (!receipt.draft) throw new Error("Missing test draft");
+    receipt = { ...receipt, id: crypto.randomUUID(), draft: { ...receipt.draft, detectedCurrency: "THB" } };
+    server.on(`GET /api/v1/receipts/${receipt.id}`, () => json(200, { data: receipt }));
+    await userEvent.upload(screen.getByLabelText("Upload receipt"), photo());
+    await userEvent.click(await screen.findByRole("button", { name: "Use scanned details" }));
+    expect(amount.value).toBe("");
+  });
+
+  it("keeps a typed amount when the receipt identifies a different currency", async () => {
+    client.setQueryData(["auth", "session"], { user: { currency: "USD" } });
+    if (!receipt.draft) throw new Error("Missing test draft");
+    receipt.draft.detectedCurrency = "THB";
+    renderForm();
+    const input = screen.getByLabelText("Amount (USD)") as HTMLInputElement;
+    await userEvent.type(input, "15");
+    await upload();
+    await userEvent.click(await screen.findByRole("button", { name: "Use scanned details" }));
+    expect(screen.getByText(/Detected THB/)).toBeTruthy();
+    expect(input.value).toBe("15");
+  });
   it("applies scan suggestions on request and saves the edited transaction with its receipt", async () => {
     renderForm();
     await userEvent.type(screen.getByLabelText("Amount"), "12");
@@ -113,7 +142,7 @@ describe("receipt in the transaction form", () => {
     await screen.findByRole("button", { name: "Use scanned details" });
     expect(screen.getByText("Fresh Market")).toBeTruthy();
     expect(screen.getByText(formatCalendarDate("2026-11-09"))).toBeTruthy();
-    expect(screen.getByText("$6.05")).toBeTruthy();
+    expect(screen.getByText("6.05")).toBeTruthy();
     expect(screen.getByText("Check suggested details.")).toBeTruthy();
     expect(screen.queryByText("TOTAL 6.05")).toBeNull();
     expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("12");

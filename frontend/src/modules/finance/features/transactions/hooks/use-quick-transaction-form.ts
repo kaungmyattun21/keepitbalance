@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/modules/auth";
+import { decimalSeparator } from "@keepitbalance/shared/currency";
 import { useRef } from "react";
 import type { ReceiptDraft } from "@keepitbalance/shared/receipts";
 import type { FormEvent, KeyboardEvent } from "react";
@@ -7,6 +9,7 @@ import { amountAfterKey } from "../amount-keypad.ts";
 import { useTransactionForm } from "./use-transaction-form.ts";
 
 export function useQuickTransactionForm(options: TransactionFormOptions) {
+  const { currency } = useCurrentUser();
   const transaction = useTransactionForm(options);
   const { form } = transaction;
   const amount = useWatch({ control: form.control, name: "amount" });
@@ -33,6 +36,7 @@ export function useQuickTransactionForm(options: TransactionFormOptions) {
     form.setValue("categoryId", id, { shouldDirty: true, shouldValidate: true });
   }
   function pressKey(key: string) {
+    if (key === "." && currency === "JPY") return;
     if (pending) return;
     form.setValue("amount", amountAfterKey(form.getValues("amount"), key), {
       shouldDirty: true,
@@ -40,6 +44,11 @@ export function useQuickTransactionForm(options: TransactionFormOptions) {
     });
   }
   function handleAmountKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === decimalSeparator()) {
+      event.preventDefault();
+      pressKey(".");
+      return;
+    }
     if (/^[0-9.]$/.test(event.key) || event.key === "Backspace" || event.key === "Delete") {
       event.preventDefault();
       pressKey(event.key);

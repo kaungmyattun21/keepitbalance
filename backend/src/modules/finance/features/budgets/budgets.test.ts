@@ -20,7 +20,7 @@ async function spend(owner: Agent, categoryId: string, amount: string, date: str
 }
 
 async function saveBudgets(owner: Agent, budgets: { categoryId: string; amount: string }[]) {
-  return owner.put("/api/v1/budgets").send({ budgets });
+  return owner.put("/api/v1/budgets").send({ month: "2026-09", budgets });
 }
 
 beforeEach(async () => {
@@ -37,6 +37,9 @@ describe("GET /api/v1/budgets", () => {
       month: currentMonthIn(testUser.timezone),
       totalBudget: "0.00",
       totalSpent: "0.00",
+      outsideSpent: "0.00",
+      totalExpense: "0.00",
+      outside: [],
       groups: [],
     });
   });
@@ -58,7 +61,14 @@ describe("GET /api/v1/budgets", () => {
     const response = await agent.get("/api/v1/budgets?month=2026-09");
     const body = response.body as MonthlyBudgets;
 
-    expect(body).toMatchObject({ month: "2026-09", totalBudget: "520.00", totalSpent: "502.30" });
+    expect(body).toMatchObject({
+      month: "2026-09",
+      totalBudget: "520.00",
+      totalSpent: "502.30",
+      outsideSpent: "45.00",
+      totalExpense: "547.30",
+      outside: [{ categoryId: transport.id, spent: "45.00" }],
+    });
     expect(body.groups).toMatchObject([
       { group: { name: "Essentials" }, amount: "420.00", spent: "389.80", remaining: "30.20" },
       { group: { name: "Lifestyle" }, amount: "100.00", spent: "112.50", remaining: "-12.50" },
@@ -70,6 +80,7 @@ describe("GET /api/v1/budgets", () => {
     ).toEqual([
       {
         id: expect.any(String),
+        singleMonth: false,
         category: {
           icon: null,
           groupId: eatingOut.groupId,
@@ -78,11 +89,15 @@ describe("GET /api/v1/budgets", () => {
           type: "expense",
         },
         amount: "100.00",
+        rollover: false,
+        carried: "0.00",
+        available: "100.00",
         spent: "112.50",
         remaining: "-12.50",
       },
       {
         id: expect.any(String),
+        singleMonth: false,
         category: {
           icon: null,
           groupId: groceries.groupId,
@@ -91,6 +106,9 @@ describe("GET /api/v1/budgets", () => {
           type: "expense",
         },
         amount: "420.00",
+        rollover: false,
+        carried: "0.00",
+        available: "420.00",
         spent: "389.80",
         remaining: "30.20",
       },
@@ -141,14 +159,76 @@ describe("GET /api/v1/budgets", () => {
   });
 });
 
+it("preserves history and recalculates positive rollover across a one-month change", async () => {
+  const { id: categoryId } = await categoryOf(testUser.email, "EXPENSE", "Groceries");
+  const write = (month: string, amount: string, scope = "future") =>
+    agent
+      .put("/api/v1/budgets")
+      .send({ month, scope, budgets: [{ categoryId, amount, rollover: true }] })
+      .expect(200);
+  const read = async (month: string) =>
+    (await agent.get("/api/v1/budgets").query({ month }).expect(200)).body as MonthlyBudgets;
+  await write("2026-11", "100");
+  await spend(agent, categoryId, "40.10", "2026-11-28");
+  const december = await write("2026-12", "150", "month");
+  expect(december.body).toMatchObject({ month: "2026-12", totalBudget: "209.90" });
+  expect((await read("2027-01")).groups[0]?.budgets[0]).toMatchObject({
+    amount: "100.00",
+    carried: "209.90",
+    available: "309.90",
+  });
+  await spend(agent, categoryId, "80", "2026-11-01");
+  expect((await read("2027-01")).totalBudget).toBe("250.00");
+  await write("2026-12", "80");
+  expect((await read("2026-11")).totalBudget).toBe("100.00");
+  expect((await read("2027-01")).totalBudget).toBe("160.00");
+});
+
+it("promotes only the requested one-month limit even when the amount is unchanged", async () => {
+  const a = await categoryOf(testUser.email, "EXPENSE", "Groceries");
+  const b = await categoryOf(testUser.email, "EXPENSE", "Transport");
+  const limits = [a, b].map(({ id }) => ({ categoryId: id, amount: "100" }));
+  await saveBudgets(agent, limits);
+  const exceptions = limits.map((entry) => ({ ...entry, amount: "150" }));
+  const month = "2026-12";
+  await agent.put("/api/v1/budgets").send({ month, scope: "month", budgets: exceptions }).expect(200);
+  const result = await agent
+    .put("/api/v1/budgets")
+    .send({
+      month,
+      scope: "future",
+      budgets: [{ ...exceptions[0], promote: true }, exceptions[1]],
+    })
+    .expect(200);
+  expect(result.body.totalBudget).toBe("300.00");
+  const january = await agent.get("/api/v1/budgets?month=2027-01").expect(200);
+  expect(january.body.totalBudget).toBe("250.00");
+});
+
+it("pauses a category for one month and lists its transactions outside the plan", async () => {
+  const { id: categoryId } = await categoryOf(testUser.email, "EXPENSE", "Groceries");
+  const other = await categoryOf(testUser.email, "EXPENSE", "Transport");
+  await saveBudgets(agent, [{ categoryId, amount: "80" }]);
+  await spend(agent, categoryId, "19.10", "2026-10-10");
+  await spend(agent, other.id, "10", "2026-10-12");
+  const response = await agent
+    .put("/api/v1/budgets")
+    .send({ month: "2026-10", scope: "month", budgets: [] })
+    .expect(200);
+  expect(response.body).toMatchObject({ groups: [], outsideSpent: "29.10", totalExpense: "29.10" });
+  expect((await agent.get("/api/v1/budgets?month=2026-11")).body.totalBudget).toBe("80.00");
+  const page = await agent.get("/api/v1/transactions").query({ month: "2026-10", categoryId }).expect(200);
+  expect(page.body).toMatchObject({ total: 1, data: [{ category: { id: categoryId } }] });
+});
+
 describe("PUT /api/v1/budgets", () => {
-  it("saves amounts as entered and returns this month's budgets", async () => {
+  it("saves amounts as entered and returns the selected month", async () => {
     const groceries = await categoryOf(testUser.email, "EXPENSE", "Groceries");
 
     const response = await saveBudgets(agent, [{ categoryId: groceries.id, amount: "412.3" }]);
 
     expect(response.status).toBe(200);
-    expect(response.body.month).toBe(currentMonthIn(testUser.timezone));
+    expect(response.body.month).toBe("2026-09");
     expect((response.body as MonthlyBudgets).groups.flatMap((group) => group.budgets)).toEqual([
       expect.objectContaining({ amount: "412.30", spent: "0.00" }),
     ]);
@@ -196,7 +276,7 @@ describe("PUT /api/v1/budgets", () => {
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("CATEGORY_TYPE_MISMATCH");
     const [kept] = await prisma.budget.findMany();
-    expect(kept?.amount.toFixed(2)).toBe("400.00");
+    expect(kept?.amount?.toFixed(2)).toBe("400.00");
   });
 
   it("treats another user's category as not found", async () => {

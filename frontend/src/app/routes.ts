@@ -4,6 +4,7 @@ import {
   guestOnly,
   lazyForgotPasswordPage,
   lazyLoginPage,
+  lazySettingsPage,
   lazyResetPasswordPage,
   lazySignupPage,
   lazyVerifiedPage,
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
         ErrorBoundary: RouteErrorBoundary,
         children: [
           financeRoute,
+          { path: "settings", lazy: lazySettingsPage },
           ...["", "transactions", "categories", "budgets", "bills"].map((page) => ({
             path: page ? `finance/${page}` : "finance",
             Component: PageLoader,

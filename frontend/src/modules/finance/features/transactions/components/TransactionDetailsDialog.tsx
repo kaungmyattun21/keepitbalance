@@ -10,7 +10,8 @@ import {
 import { FormAlert } from "@/shared/components/form/FormAlert";
 import { Button } from "@/shared/components/ui/button";
 import { api } from "@/shared/lib/api";
-import { formatCalendarDate, formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+import { formatCalendarDate } from "@/shared/lib/format";
 import { financeKeys } from "../../../shared/query-keys.ts";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import { ReceiptImage } from "../../receipts/components/ReceiptImage.tsx";
@@ -24,6 +25,7 @@ export function TransactionDetailsDialog({
   onClose: () => void;
   onEdit: (transaction: Transaction) => void;
 }) {
+  const formatMoney = useMoneyFormatter();
   const query = useQuery({
     queryKey: [...financeKeys.transactions(), "detail", transaction?.id],
     queryFn: ({ signal }) => api.get<Transaction>(`/transactions/${transaction!.id}`, { signal }),
@@ -49,7 +51,7 @@ export function TransactionDetailsDialog({
           <div className="space-y-5">
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <dt className="text-muted-foreground">Amount</dt>
-              <dd className="text-right font-medium tabular-nums">{formatMoney(detail.amount)}</dd>
+              <dd className="text-right font-bold tabular-nums">{formatMoney(detail.amount)}</dd>
               <dt className="text-muted-foreground">Type</dt>
               <dd className="text-right capitalize">{detail.type}</dd>
               <dt className="text-muted-foreground">Date</dt>

@@ -1,9 +1,11 @@
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
-import { formatMoney } from "@/shared/lib/format";
+import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
+
 import { cn } from "@/shared/lib/utils";
 import { useTransactionSummary } from "../../../shared/hooks/use-transaction-summary.ts";
 
 export function TransactionTotals({ month }: { month: string }) {
+  const formatMoney = useMoneyFormatter();
   const { totalIncome, totalExpense, net } = useTransactionSummary(month);
   const totals = [
     { label: "Income", amount: totalIncome, icon: ArrowDownLeft, color: "bg-income-subtle text-income" },

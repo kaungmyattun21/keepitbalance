@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/modules/auth";
+import { localAmount } from "@keepitbalance/shared/currency";
 import { Plus } from "lucide-react";
 import { NOTE_MAX_LENGTH } from "@keepitbalance/shared/finance";
 import { FieldIdScope } from "@/shared/components/form/FieldIdScope";
@@ -18,6 +20,7 @@ type TransactionFormProps = TransactionFormOptions & {
 };
 
 export function TransactionForm({ onCancel, ...options }: TransactionFormProps) {
+  const { currency } = useCurrentUser();
   const {
     form,
     formError,
@@ -62,9 +65,9 @@ export function TransactionForm({ onCancel, ...options }: TransactionFormProps) 
             <TextField
               control={form.control}
               name="amount"
-              label="Amount"
+              label={currency ? "Amount (" + currency + ")" : "Amount"}
               inputMode="decimal"
-              placeholder="0.00"
+              placeholder={currency === "JPY" ? "0" : localAmount("0.00")}
             />
             <TextField control={form.control} name="date" label="Date" type="date" />
           </div>
