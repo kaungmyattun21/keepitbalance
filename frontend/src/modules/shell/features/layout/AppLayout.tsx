@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
-import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { ViewTransition, type ReactNode } from "react";
+import { Outlet, ScrollRestoration, useLocation, useNavigation } from "react-router";
 import { MAIN_CONTENT_ID, SkipLink } from "@/shared/components/SkipLink";
+import { useBelowBreakpoint } from "@/shared/lib/use-below-breakpoint";
 import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 import { BottomNav } from "./components/BottomNav.tsx";
 import { Header } from "./components/Header.tsx";
@@ -17,6 +18,10 @@ type AppLayoutProps = {
 
 export function AppLayout({ navItems, headerActions, banner, bottomAction }: AppLayoutProps) {
   const { pathname } = useLocation();
+  const { location: destination } = useNavigation();
+  const isMobile = useBelowBreakpoint("48rem");
+  const pageTransition = isMobile ? "none" : "page";
+  const leaving = destination && destination.pathname !== pathname;
   const actions = (
     <>
       <ThemeToggle />
@@ -37,9 +42,14 @@ export function AppLayout({ navItems, headerActions, banner, bottomAction }: App
         >
           <div className="mx-auto w-full max-w-5xl">
             {banner}
-            <div key={pathname} className="motion-safe:animate-rise">
-              <Outlet />
-            </div>
+            <ViewTransition key={pathname} enter={pageTransition} exit={pageTransition} update="none">
+              <div
+                className={isMobile ? "mobile-page" : "motion-safe:animate-page-fade"}
+                data-leaving={leaving || undefined}
+              >
+                <Outlet />
+              </div>
+            </ViewTransition>
           </div>
         </main>
       </div>

@@ -51,7 +51,7 @@ export function TransactionReceiptField({
   const draft = receipt?.draft;
   const busy = disabled || upload.isPending || retry.isPending;
   return (
-    <div className="space-y-3 rounded-xl border bg-background px-3 py-1.5">
+    <div className="space-y-3 rounded-lg border bg-background px-3 py-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-medium">
           <Paperclip className="size-4" aria-hidden />

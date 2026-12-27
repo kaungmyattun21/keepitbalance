@@ -13,7 +13,7 @@ export function GroupEditor({ group, onClose }: GroupEditorOptions) {
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="flex min-w-0 flex-col gap-4 rounded-xl bg-muted/20 p-4"
+        className="flex min-w-0 flex-col gap-4 rounded-lg bg-muted/20 p-4"
       >
         <FormAlert message={error} />
         <TextField control={form.control} name="name" label="Group name" />

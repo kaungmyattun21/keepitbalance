@@ -1,20 +1,28 @@
+import { DiamondMascot } from "@/shared/components/DiamondMascot";
+import { cn } from "@/shared/lib/utils";
 import { editableAmount, fitsCurrency, parseAmountInput } from "@keepitbalance/shared/currency";
 import { positiveMoneySchema } from "@keepitbalance/shared/finance";
 import { Minus, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { useCurrentUser } from "@/modules/auth";
 import { useMoneyFormatter } from "../../../shared/hooks/use-money";
-import { fromCents, type BudgetAdjustment } from "../hooks/use-budget-adjustment";
+import { fromCents, toCents, type BudgetAdjustment } from "../hooks/use-budget-adjustment";
 
 type AdjustmentProps = {
   targetId: string;
   name: string;
   budgetAdjustment: BudgetAdjustment;
+  monthlyExpenses?: string;
 };
 
-export function BudgetAdjustmentControls({ targetId, name, budgetAdjustment }: AdjustmentProps) {
+export function BudgetAdjustmentControls({
+  targetId,
+  name,
+  budgetAdjustment,
+  monthlyExpenses,
+}: AdjustmentProps) {
   const formatMoney = useMoneyFormatter();
   const { currency } = useCurrentUser();
   const [isAmountEditing, setIsAmountEditing] = useState(false);
@@ -27,9 +35,12 @@ export function BudgetAdjustmentControls({ targetId, name, budgetAdjustment }: A
   const sliderMaxCents = isMonthlySlider ? budgetAdjustment.monthlySliderMaxCents : categorySliderMaxCents;
   const categoryLimitExceedsBalance =
     !isMonthlySlider && budgetAdjustment.categoryLimitCents(targetId) > sliderMaxCents;
-  const sliderValueCents = isMonthlySlider
-    ? budgetAdjustment.monthlySliderCents
-    : Math.min(sliderMaxCents, budgetAdjustment.categoryLimitCents(targetId));
+  const mobileSummary = monthlyExpenses !== undefined;
+  const sliderValueCents = mobileSummary
+    ? Math.min(budgetAdjustment.allocatedLimitCents, sliderMaxCents)
+    : isMonthlySlider
+      ? budgetAdjustment.monthlySliderCents
+      : Math.min(sliderMaxCents, budgetAdjustment.categoryLimitCents(targetId));
   const buttonStepCents = budgetAdjustment.buttonStepCents(sliderMaxCents);
   const sliderMinCents = isMonthlySlider || sliderValueCents === 0 ? 0 : currencyStepCents;
   const sliderFillPercent = sliderMaxCents > 0 ? (sliderValueCents / sliderMaxCents) * 100 : 0;
@@ -62,50 +73,62 @@ export function BudgetAdjustmentControls({ targetId, name, budgetAdjustment }: A
     setAdjustment({ targetId, limitCents: amountCents });
   }
 
+  const amountControl = isAmountEditing ? (
+    <Input
+      autoFocus
+      aria-label={`${name} budget amount`}
+      aria-invalid={Boolean(amountError)}
+      className="h-9 w-36 max-w-full text-right tabular-nums"
+      inputMode="decimal"
+      value={amountText}
+      disabled={isSaving}
+      onChange={(event) => changeExactAmount(event.currentTarget.value)}
+      onBlur={() => {
+        if (!amountError) setIsAmountEditing(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !amountError) setIsAmountEditing(false);
+        if (event.key === "Escape") {
+          setAmountError("");
+          setIsAmountEditing(false);
+        }
+      }}
+    />
+  ) : (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={
+        mobileSummary
+          ? "h-auto max-w-full justify-start gap-1 p-0 font-heading text-[clamp(1.5rem,8vw,2.25rem)] font-bold tracking-tight wrap-anywhere whitespace-normal"
+          : "h-8 gap-1 px-2 font-normal text-muted-foreground tabular-nums"
+      }
+      aria-label={`Set ${name} budget amount`}
+      disabled={isSaving || sliderMaxCents === 0}
+      onClick={() => {
+        setAmountText(editableAmount(fromCents(sliderValueCents), currency));
+        setAmountError("");
+        setIsAmountEditing(true);
+      }}
+    >
+      {formatMoney(fromCents(mobileSummary ? budgetAdjustment.allocatedLimitCents : sliderValueCents))}
+      {!mobileSummary && " / mo"} <Pencil aria-hidden className="size-3" />
+    </Button>
+  );
   return (
-    <div className="space-y-2 border-t pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-1 text-sm">
-        <span className="font-semibold">{isMonthlySlider ? "Adjust monthly budget" : "Adjust budget"}</span>
-        {isAmountEditing ? (
-          <Input
-            autoFocus
-            aria-label={`${name} budget amount`}
-            aria-invalid={Boolean(amountError)}
-            className="h-8 w-36 text-right tabular-nums"
-            inputMode="decimal"
-            value={amountText}
-            disabled={isSaving}
-            onChange={(event) => changeExactAmount(event.currentTarget.value)}
-            onBlur={() => {
-              if (!amountError) setIsAmountEditing(false);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !amountError) setIsAmountEditing(false);
-              if (event.key === "Escape") {
-                setAmountError("");
-                setIsAmountEditing(false);
-              }
-            }}
-          />
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 gap-1 px-2 font-normal text-muted-foreground tabular-nums"
-            aria-label={`Set ${name} budget amount`}
-            disabled={isSaving || sliderMaxCents === 0}
-            onClick={() => {
-              setAmountText(editableAmount(fromCents(sliderValueCents), currency));
-              setAmountError("");
-              setIsAmountEditing(true);
-            }}
-          >
-            {formatMoney(fromCents(sliderValueCents))} / mo <Pencil aria-hidden className="size-3" />
-          </Button>
-        )}
-      </div>
+    <div className={cn("space-y-2", !mobileSummary && "sm:border-t sm:pt-4")}>
+      {mobileSummary ? (
+        <MobileBudgetSummary expenses={monthlyExpenses} budgetAdjustment={budgetAdjustment}>
+          {amountControl}
+        </MobileBudgetSummary>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-1 text-sm">
+          <span className="font-semibold">{isMonthlySlider ? "Adjust monthly budget" : "Adjust budget"}</span>
+          {amountControl}
+        </div>
+      )}
       <div className="flex items-center gap-3">
-        {isMonthlySlider && (
+        {isMonthlySlider && !mobileSummary && (
           <Button
             variant="secondary"
             size="icon"
@@ -136,7 +159,7 @@ export function BudgetAdjustmentControls({ targetId, name, budgetAdjustment }: A
             setAmountError("");
           }}
         />
-        {isMonthlySlider && (
+        {isMonthlySlider && !mobileSummary && (
           <Button
             variant="secondary"
             size="icon"
@@ -148,6 +171,16 @@ export function BudgetAdjustmentControls({ targetId, name, budgetAdjustment }: A
           </Button>
         )}
       </div>
+      {mobileSummary && (
+        <BudgetPresets
+          budgetAdjustment={budgetAdjustment}
+          onSelect={(amount) => {
+            setAmountError("");
+            setIsAmountEditing(false);
+            adjust(amount);
+          }}
+        />
+      )}
       {!isMonthlySlider && (
         <p className="text-xs text-muted-foreground">
           {sliderMaxCents === 0 ? (
@@ -194,6 +227,98 @@ export function BudgetAdjustmentControls({ targetId, name, budgetAdjustment }: A
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function MobileBudgetSummary({
+  expenses,
+  budgetAdjustment,
+  children,
+}: {
+  expenses: string;
+  budgetAdjustment: BudgetAdjustment;
+  children: ReactNode;
+}) {
+  const formatMoney = useMoneyFormatter();
+  const { allocatedLimitCents, monthlySliderMaxCents } = budgetAdjustment;
+  const remaining = allocatedLimitCents - toCents(expenses);
+  const exceedsBalance = allocatedLimitCents > monthlySliderMaxCents;
+  const over = remaining < 0;
+  let status = "Balanced";
+  if (allocatedLimitCents === 0) status = "Unallocated";
+  if (exceedsBalance) status = "Above balance";
+  if (over) status = "Over limit";
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-1">
+        <div className="min-w-0 space-y-1 wrap-anywhere">
+          <p className="text-sm text-muted-foreground">Monthly Comfort Limit</p>
+          {children}
+          <p className="text-sm text-muted-foreground">
+            {formatMoney(expenses)} spent · {formatMoney(fromCents(Math.abs(remaining)))}{" "}
+            {over ? "over" : "remaining"}
+          </p>
+        </div>
+        <DiamondMascot
+          state={over || exceedsBalance ? "near-limit" : "under-budget"}
+          className="size-16 shrink-0 min-[24rem]:size-20"
+        />
+      </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs min-[26rem]:text-sm">
+        <span className="wrap-anywhere text-muted-foreground">
+          Allocated across categories: {formatMoney(fromCents(allocatedLimitCents))}
+        </span>
+        <span className={cn("font-semibold", over || exceedsBalance ? "text-expense" : "text-emerald")}>
+          {status}
+        </span>
+      </div>
+      {exceedsBalance && (
+        <p className="text-xs text-muted-foreground">
+          Available to allocate: {formatMoney(fromCents(monthlySliderMaxCents))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function BudgetPresets({
+  budgetAdjustment,
+  onSelect,
+}: {
+  budgetAdjustment: BudgetAdjustment;
+  onSelect: (amount: number) => void;
+}) {
+  const formatMoney = useMoneyFormatter();
+  const { monthlySliderMaxCents, currencyStepCents, allocatedLimitCents, isSaving } = budgetAdjustment;
+  if (!monthlySliderMaxCents)
+    return <p className="text-sm text-muted-foreground">No balance available to allocate.</p>;
+  const steps = monthlySliderMaxCents / currencyStepCents;
+  if (steps < 4) return null;
+  const presets = [
+    { label: "Lean", amount: Math.round(steps * 0.5) * currencyStepCents },
+    { label: "Base", amount: Math.round(steps * 0.7) * currencyStepCents },
+    { label: "Plus", amount: monthlySliderMaxCents },
+  ];
+
+  return (
+    <div
+      role="group"
+      aria-label="Monthly budget presets"
+      className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1"
+    >
+      {presets.map(({ label, amount }) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={allocatedLimitCents === amount}
+          className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-x-1 rounded-xl px-1 py-2 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-pressed:bg-card aria-pressed:text-emerald aria-pressed:shadow-sm min-[26rem]:flex-row min-[26rem]:flex-wrap min-[26rem]:text-sm"
+          disabled={isSaving}
+          onClick={() => onSelect(amount)}
+        >
+          <span className="min-w-0 wrap-anywhere">{formatMoney(fromCents(amount))}</span> {label}
+        </button>
+      ))}
     </div>
   );
 }

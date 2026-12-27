@@ -1,6 +1,6 @@
 import type { CategoryGroup, MonthlyBudgets } from "@keepitbalance/shared/finance";
 import { Pencil, Tags } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -18,6 +18,13 @@ type BudgetListProps = {
   totalIncome: string;
   onMonthChange: (month: string) => void;
 };
+
+const mobile = globalThis.matchMedia?.("(width < 40rem)");
+
+function subscribeToMobile(onChange: () => void) {
+  mobile?.addEventListener("change", onChange);
+  return () => mobile?.removeEventListener("change", onChange);
+}
 
 function buildBudgetCards(expenseGroups: CategoryGroup[], monthlyBudgets: MonthlyBudgets) {
   const savedBudgets = monthlyBudgets.groups.flatMap((group) => group.budgets);
@@ -44,6 +51,7 @@ function buildBudgetCards(expenseGroups: CategoryGroup[], monthlyBudgets: Monthl
 }
 
 export function BudgetList({ monthlyBudgets, expenseGroups, totalIncome, onMonthChange }: BudgetListProps) {
+  const isMobile = useSyncExternalStore(subscribeToMobile, () => mobile?.matches ?? false);
   const { month, totalExpense: monthlyExpenses } = monthlyBudgets;
   const { pathname, search } = useLocation();
   const remainingMonthlyIncomeCents = toCents(totalIncome) - toCents(monthlyExpenses);
@@ -72,10 +80,13 @@ export function BudgetList({ monthlyBudgets, expenseGroups, totalIncome, onMonth
     budgetAdjustment.allocatedLimitCents + budgetAdjustment.rolloverCents - spendingWithLimitsCents;
 
   return (
-    <section aria-label="Monthly budgets" className="min-w-0 space-y-6 motion-safe:animate-content-fade">
-      <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border bg-card p-3 sm:flex-row sm:px-5">
-        <MonthSwitcher month={month} onMonthChange={onMonthChange} className="rounded-xl sm:min-w-60" />
-        <p className="text-sm text-muted-foreground">
+    <section
+      aria-label="Monthly budgets"
+      className="min-w-0 space-y-4 motion-safe:animate-content-fade sm:space-y-6"
+    >
+      <div className="flex items-center justify-between gap-3 sm:rounded-lg sm:border sm:bg-card sm:px-5 sm:py-3">
+        <MonthSwitcher month={month} onMonthChange={onMonthChange} className="sm:min-w-60" />
+        <p className="hidden text-sm text-muted-foreground sm:block">
           {showAllocations ? (
             <>
               <Money amount={fromCents(budgetAdjustment.allocatedLimitCents)} /> allocated to categories
@@ -88,133 +99,163 @@ export function BudgetList({ monthlyBudgets, expenseGroups, totalIncome, onMonth
         </p>
       </div>
 
-      <div className="space-y-6 rounded-2xl border bg-card p-5 sm:p-7">
-        <dl className="grid grid-cols-2 gap-4 wrap-anywhere sm:grid-cols-3 sm:gap-5">
-          <div>
-            <dt className="text-sm text-muted-foreground">Monthly budget</dt>
-            <dd className="mt-1 text-2xl font-medium sm:mt-2 lg:text-3xl">
-              <Money amount={totalIncome} />
-            </dd>
-            <dd className="text-xs text-muted-foreground">From income</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Spent this month</dt>
-            <dd className="mt-1 text-2xl font-medium sm:mt-2 lg:text-3xl">
-              <Money amount={monthlyExpenses} />
-            </dd>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <dt className="text-sm text-muted-foreground">Budget balance</dt>
-            <dd
-              aria-live="polite"
-              className={cn(
-                "mt-1 text-2xl font-medium sm:mt-2 lg:text-3xl",
-                remainingMonthlyIncomeCents < 0 ? "text-expense" : "text-emerald",
-              )}
-            >
-              <Money amount={fromCents(remainingMonthlyIncomeCents)} />
-            </dd>
-          </div>
-        </dl>
-        {hasCategories && !isEditingLimits && (
-          <div className="space-y-3">
-            <BudgetAdjustmentControls targetId="total" name="Monthly" budgetAdjustment={budgetAdjustment} />
-            {showAllocations && (
-              <p className="text-sm text-muted-foreground">
-                <Money amount={fromCents(spendingWithLimitsCents)} /> spent in budgeted categories
-                {budgetAdjustment.rolloverCents > 0 && (
-                  <>
-                    {" "}
-                    · <Money amount={fromCents(budgetAdjustment.rolloverCents)} /> carried
-                  </>
-                )}
-                {" · "}
-                <span
-                  className={cn(
-                    "font-medium",
-                    remainingCategoryBudgetCents < 0 ? "text-expense" : "text-emerald",
-                  )}
-                >
-                  <Money amount={fromCents(Math.abs(remainingCategoryBudgetCents))} />{" "}
-                  {remainingCategoryBudgetCents < 0 ? "over category limits" : "left in categories"}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <h1 className="text-title">Category budgets</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" asChild>
-            <Link to="/categories" state={{ returnTo: pathname + search }}>
-              <Tags aria-hidden />
-              Manage categories
-            </Link>
-          </Button>
-          {hasCategories && (
-            <Button
-              ref={manageBudgetsButton}
-              variant="outline"
-              disabled={budgetAdjustment.isSaving || missingBudgets.length > 0}
-              aria-expanded={isEditingLimits}
-              onClick={() => {
-                budgetAdjustment.setAdjustment(null);
-                setIsEditingLimits(!isEditingLimits);
-              }}
-            >
-              <Pencil aria-hidden />
-              Manage budgets
-            </Button>
-          )}
+      {isMobile && hasCategories && !isEditingLimits ? (
+        <div className="rounded-lg border bg-card p-5 min-[25rem]:p-6">
+          <BudgetAdjustmentControls
+            targetId="total"
+            name="Monthly"
+            budgetAdjustment={budgetAdjustment}
+            monthlyExpenses={monthlyExpenses}
+          />
         </div>
-      </div>
-
-      {isEditingLimits ? (
-        <BudgetForm
-          month={month}
-          expenseGroups={expenseGroups}
-          budgets={savedBudgets}
-          totalIncome={totalIncome}
-          onSaved={closeBudgetForm}
-          onDismiss={closeBudgetForm}
-        />
       ) : (
-        <>
-          {cardGroups.map(({ group, budgets, groupSpentCents }) => (
-            <details key={group.id} open>
-              <summary className="mb-3 cursor-pointer border-b pb-2 text-sm text-muted-foreground">
-                <span className="font-semibold tracking-wide wrap-anywhere uppercase">{group.name}</span>
-                <span className="float-right ml-2 tabular-nums">
-                  <Money amount={fromCents(groupSpentCents)} /> spent
-                  {budgetAdjustment.groupAvailableCents(budgets) > 0 && (
+        <div className="space-y-6 rounded-lg border bg-card p-5 sm:p-7">
+          <dl className="grid grid-cols-2 gap-3 wrap-anywhere sm:grid-cols-3 sm:gap-5">
+            <div className="col-span-2 min-w-0 max-sm:text-center sm:order-2 sm:col-span-1">
+              <dt className="text-sm text-muted-foreground">Spent this month</dt>
+              <dd className="mt-1 text-2xl font-medium sm:mt-2 sm:text-2xl lg:text-3xl">
+                <Money amount={monthlyExpenses} />
+              </dd>
+            </div>
+            <div className="min-w-0 sm:order-1">
+              <dt className="text-sm text-muted-foreground">Monthly budget</dt>
+              <dd className="mt-1 text-xl font-medium sm:mt-2 sm:text-2xl lg:text-3xl">
+                <Money amount={totalIncome} />
+              </dd>
+              <dd className="text-xs text-muted-foreground">From income</dd>
+            </div>
+            <div className="min-w-0 sm:order-3">
+              <dt className="text-sm text-muted-foreground">Budget balance</dt>
+              <dd
+                aria-live="polite"
+                className={cn(
+                  "mt-1 text-xl font-medium sm:mt-2 sm:text-2xl lg:text-3xl",
+                  remainingMonthlyIncomeCents < 0 ? "text-expense" : "text-emerald",
+                )}
+              >
+                <Money amount={fromCents(remainingMonthlyIncomeCents)} />
+              </dd>
+            </div>
+          </dl>
+          {hasCategories && !isEditingLimits && (
+            <div className="space-y-3">
+              <BudgetAdjustmentControls targetId="total" name="Monthly" budgetAdjustment={budgetAdjustment} />
+              {showAllocations && (
+                <p className="text-sm text-muted-foreground">
+                  <Money amount={fromCents(spendingWithLimitsCents)} /> spent in budgeted categories
+                  {budgetAdjustment.rolloverCents > 0 && (
                     <>
                       {" "}
-                      of <Money amount={fromCents(budgetAdjustment.groupAvailableCents(budgets))} />
+                      · <Money amount={fromCents(budgetAdjustment.rolloverCents)} /> carried
                     </>
                   )}
-                </span>
-              </summary>
-              <ul className="grid items-start gap-4 @3xl/finance:grid-cols-2">
-                {budgets.map((budget) => (
-                  <BudgetCard
-                    key={budget.category.id}
-                    budget={budget}
-                    month={month}
-                    budgetAdjustment={budgetAdjustment}
-                  />
-                ))}
-              </ul>
-            </details>
-          ))}
-        </>
+                  {" · "}
+                  <span
+                    className={cn(
+                      "font-medium",
+                      remainingCategoryBudgetCents < 0 ? "text-expense" : "text-emerald",
+                    )}
+                  >
+                    <Money amount={fromCents(Math.abs(remainingCategoryBudgetCents))} />{" "}
+                    {remainingCategoryBudgetCents < 0 ? "over category limits" : "left in categories"}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       )}
-      {!hasCategories && (
-        <p className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">
-          Add an expense category in Manage categories to start budgeting.
-        </p>
-      )}
+
+      <div className="space-y-3 sm:space-y-6">
+        <div className="flex items-center justify-between gap-1 px-1 sm:flex-wrap sm:gap-3 sm:px-0 sm:pt-2">
+          <h1 className="text-sm font-semibold min-[25rem]:text-base sm:text-title">
+            {isMobile ? "Category Envelopes" : "Category budgets"}
+          </h1>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Button
+              variant={isMobile ? "ghost" : "secondary"}
+              className="max-sm:h-10 max-sm:gap-1 max-sm:px-1.5 max-sm:text-sm"
+              asChild
+            >
+              <Link to="/categories" state={{ returnTo: pathname + search }}>
+                <Tags aria-hidden />
+                <span className={hasCategories ? "max-sm:sr-only" : undefined}>Manage categories</span>
+              </Link>
+            </Button>
+            {hasCategories && (
+              <Button
+                ref={manageBudgetsButton}
+                className="max-sm:h-10 max-sm:gap-1 max-sm:px-1.5 max-sm:text-sm"
+                variant={isMobile ? "ghost" : "outline"}
+                disabled={budgetAdjustment.isSaving || missingBudgets.length > 0}
+                aria-expanded={isEditingLimits}
+                onClick={() => {
+                  budgetAdjustment.setAdjustment(null);
+                  setIsEditingLimits(!isEditingLimits);
+                }}
+              >
+                <Pencil aria-hidden />
+                Manage<span className="max-sm:sr-only"> budgets</span>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {isEditingLimits ? (
+          <BudgetForm
+            month={month}
+            expenseGroups={expenseGroups}
+            budgets={savedBudgets}
+            totalIncome={totalIncome}
+            onSaved={closeBudgetForm}
+            onDismiss={closeBudgetForm}
+          />
+        ) : (
+          <>
+            {cardGroups.map(({ group, budgets, groupSpentCents }) => (
+              <details
+                key={group.id}
+                open
+                className="max-sm:overflow-hidden max-sm:rounded-lg max-sm:border max-sm:bg-card"
+              >
+                <summary className="cursor-pointer border-b text-muted-foreground max-sm:flex max-sm:list-none max-sm:items-center max-sm:justify-between max-sm:bg-muted/40 max-sm:px-4 max-sm:py-3 max-sm:text-xs sm:mb-3 sm:pb-2 sm:text-sm">
+                  <span className="min-w-0 font-semibold tracking-wide wrap-anywhere uppercase">
+                    {group.name}
+                  </span>
+                  <span className="ml-2 tabular-nums max-sm:text-right max-sm:wrap-anywhere sm:float-right">
+                    <Money amount={fromCents(groupSpentCents)} />
+                    <span className="max-sm:sr-only"> spent</span>
+                    {budgetAdjustment.groupAvailableCents(budgets) > 0 && (
+                      <>
+                        {" "}
+                        <span className="sm:hidden">/</span>
+                        <span className="hidden sm:inline">of</span>{" "}
+                        <Money amount={fromCents(budgetAdjustment.groupAvailableCents(budgets))} />
+                      </>
+                    )}
+                  </span>
+                </summary>
+                <ul className="grid items-start max-sm:divide-y sm:gap-4 @3xl/finance:grid-cols-2">
+                  {budgets.map((budget) => (
+                    <BudgetCard
+                      key={budget.category.id}
+                      isMobile={isMobile}
+                      budget={budget}
+                      month={month}
+                      budgetAdjustment={budgetAdjustment}
+                    />
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </>
+        )}
+        {!hasCategories && (
+          <p className="rounded-lg border bg-card p-6 text-center text-muted-foreground">
+            Add an expense category in Manage categories to start budgeting.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

@@ -39,7 +39,7 @@ export function CurrencyPreview({ code }: { code: CurrencyCode | null }) {
   const after = display.position ? display.position === "after" : preview("1").search(/\p{Number}/u) === 0;
 
   return (
-    <section className="rounded-2xl border bg-card p-4 sm:p-6" aria-label="Currency display">
+    <section className="rounded-lg border bg-card p-4 sm:p-6" aria-label="Currency display">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-5 sm:pb-6">
         <div className="flex items-center gap-3">
           <CurrencyBadge code={code} large />

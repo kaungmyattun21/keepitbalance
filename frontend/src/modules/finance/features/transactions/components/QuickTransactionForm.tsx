@@ -1,5 +1,5 @@
 import { decimalSeparator, localAmount } from "@keepitbalance/shared/currency";
-import { useState } from "react";
+import { startTransition, useState, ViewTransition } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Controller } from "react-hook-form";
 import { CalendarDays, Delete, RotateCcw } from "lucide-react";
@@ -70,7 +70,11 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
   });
   return (
     <FieldIdScope>
-      <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className="flex min-h-0 flex-1 flex-col motion-safe:animate-content-fade"
+      >
         <fieldset
           disabled={pending}
           onFocusCapture={(event) => {
@@ -83,7 +87,11 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
           <div className="flex min-h-full flex-col justify-evenly gap-2">
             <FormAlert message={formError} />
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 [&_[data-slot=field-legend]]:sr-only [&_[data-slot=toggle-group-item]]:h-9 [&_[data-slot=toggle-group-item]]:px-1">
-              <TransactionTypeField value={selectedType} onChange={changeType} disabled={pending} />
+              <TransactionTypeField
+                value={selectedType}
+                onChange={(type) => startTransition(() => changeType(type))}
+                disabled={pending}
+              />
               <Controller
                 control={form.control}
                 name="date"
@@ -116,33 +124,35 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               <label htmlFor="quick-transaction-amount" className="sr-only">
                 Amount
               </label>
-              <div
-                className={cn(
-                  "flex min-w-0 items-center justify-center font-heading text-[2.5rem] leading-tight font-semibold tracking-[-0.025em] tabular-nums",
-                  income ? "text-income" : "text-foreground",
-                )}
-              >
-                <span className="mr-2 text-sm font-medium text-muted-foreground">{currency}</span>
-                {/* The hidden copy keeps the input as wide as the typed digits. */}
-                <span className="inline-grid min-w-0">
-                  <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre">
-                    {localAmount(amount) || "0"}
+              <ViewTransition update="entry-total">
+                <div
+                  className={cn(
+                    "flex min-w-0 items-center justify-center font-heading text-[2.5rem] leading-tight font-semibold tracking-[-0.025em] tabular-nums",
+                    income ? "text-income" : "text-foreground",
+                  )}
+                >
+                  <span className="mr-2 text-sm font-medium text-muted-foreground">{currency}</span>
+                  {/* The hidden copy keeps the input as wide as the typed digits. */}
+                  <span className="inline-grid min-w-0">
+                    <span aria-hidden className="invisible col-start-1 row-start-1 whitespace-pre">
+                      {localAmount(amount) || "0"}
+                    </span>
+                    <input
+                      {...form.register("amount")}
+                      id="quick-transaction-amount"
+                      value={localAmount(amount)}
+                      size={1}
+                      readOnly
+                      inputMode="none"
+                      placeholder="0"
+                      onKeyDown={handleAmountKey}
+                      aria-invalid={Boolean(errors.amount)}
+                      aria-describedby={errors.amount ? "quick-transaction-amount-error" : undefined}
+                      className="col-start-1 row-start-1 w-full min-w-0 bg-transparent outline-none placeholder:text-current placeholder:opacity-30"
+                    />
                   </span>
-                  <input
-                    {...form.register("amount")}
-                    id="quick-transaction-amount"
-                    value={localAmount(amount)}
-                    size={1}
-                    readOnly
-                    inputMode="none"
-                    placeholder="0"
-                    onKeyDown={handleAmountKey}
-                    aria-invalid={Boolean(errors.amount)}
-                    aria-describedby={errors.amount ? "quick-transaction-amount-error" : undefined}
-                    className="col-start-1 row-start-1 w-full min-w-0 bg-transparent outline-none placeholder:text-current placeholder:opacity-30"
-                  />
-                </span>
-              </div>
+                </div>
+              </ViewTransition>
               <FieldError id="quick-transaction-amount-error" errors={[errors.amount]} />
             </div>
             <div className="px-4">
@@ -170,27 +180,34 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               />
             </VoiceLogRow>
             <ReceiptScanStatus scan={receiptScan} attached={Boolean(receiptId)} disabled={pending} />
-            <CategoryTiles
+            <ViewTransition
               key={selectedType}
-              categories={typeCategories}
-              value={categoryId}
-              onChange={selectCategory}
-              error={errors.categoryId}
-              disabled={pending}
-            />
-            {typeCategories.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                No categories for this type.{" "}
-                <Link
-                  className="text-emerald underline"
-                  to="/categories"
-                  state={{ returnTo: pathname + search }}
-                  onClick={onSaved}
-                >
-                  Manage categories
-                </Link>
-              </p>
-            )}
+              enter={income ? "slide-right" : "slide-left"}
+              exit={income ? "slide-right" : "slide-left"}
+            >
+              <div className={income ? "entry-income" : "entry-expense"}>
+                <CategoryTiles
+                  categories={typeCategories}
+                  value={categoryId}
+                  onChange={selectCategory}
+                  error={errors.categoryId}
+                  disabled={pending}
+                />
+                {typeCategories.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No categories for this type.{" "}
+                    <Link
+                      className="text-emerald underline"
+                      to="/categories"
+                      state={{ returnTo: pathname + search }}
+                      onClick={onSaved}
+                    >
+                      Manage categories
+                    </Link>
+                  </p>
+                )}
+              </div>
+            </ViewTransition>
           </div>
         </fieldset>
         <div className="shrink-0 px-4 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[25rem]:px-5">
@@ -199,7 +216,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               aria-hidden={!keypadOpen}
               inert={!keypadOpen}
               className={cn(
-                "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 motion-safe:ease-out",
+                "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-navigation",
                 keypadOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
               )}
             >
@@ -255,12 +272,16 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               "Saving…"
             ) : (
               <>
-                Save {income ? "Income" : "Expense"}{" "}
+                <ViewTransition update="entry-label">
+                  <span>Save {income ? "Income" : "Expense"}</span>
+                </ViewTransition>{" "}
                 {Number(amount) > 0 && (
-                  <span className="font-heading">
-                    {income ? "+" : "-"}
-                    {formatMoney(amount)}
-                  </span>
+                  <ViewTransition update="entry-total">
+                    <span className="font-heading">
+                      {income ? "+" : "-"}
+                      {formatMoney(amount)}
+                    </span>
+                  </ViewTransition>
                 )}
               </>
             )}
@@ -285,10 +306,16 @@ export default function QuickTransactionForm({ onSaved }: { onSaved: () => void 
         </Button>
       </div>
     ) : (
-      <p role="status" className="p-6 text-sm text-muted-foreground">
-        Loading categories…
-      </p>
+      <ViewTransition exit="view-swap">
+        <p role="status" className="p-6 text-sm text-muted-foreground motion-safe:animate-content-fade">
+          Loading categories…
+        </p>
+      </ViewTransition>
     );
   }
-  return <EntryForm categories={groups.data.flatMap((group) => group.categories)} onSaved={onSaved} />;
+  return (
+    <ViewTransition enter="view-swap" update="none">
+      <EntryForm categories={groups.data.flatMap((group) => group.categories)} onSaved={onSaved} />
+    </ViewTransition>
+  );
 }

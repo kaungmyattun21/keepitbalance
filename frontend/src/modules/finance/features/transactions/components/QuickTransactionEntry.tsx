@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, ViewTransition, useState, type ReactNode } from "react";
 import { ChevronLeft, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -40,7 +40,7 @@ export function QuickTransactionEntry({ headerAction }: { headerAction?: ReactNo
       </SheetTrigger>
       <SheetContent
         showClose={false}
-        className="bg-background sm:max-w-md data-open:duration-200 data-open:ease-out data-closed:duration-150 data-closed:ease-in"
+        className="bg-background sm:max-w-md data-open:duration-200 data-open:ease-navigation data-closed:duration-160 data-closed:ease-out"
       >
         <SheetHeader className="flex-row items-center justify-between gap-3 px-3 py-1">
           <SheetClose asChild>
@@ -59,9 +59,11 @@ export function QuickTransactionEntry({ headerAction }: { headerAction?: ReactNo
         </SheetHeader>
         <Suspense
           fallback={
-            <p role="status" className="p-6 text-sm text-muted-foreground">
-              Loading transaction form…
-            </p>
+            <ViewTransition exit="view-swap">
+              <p role="status" className="p-6 text-sm text-muted-foreground motion-safe:animate-content-fade">
+                Loading transaction form…
+              </p>
+            </ViewTransition>
           }
         >
           <QuickTransactionForm onSaved={() => setOpen(false)} />

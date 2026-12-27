@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { DocumentTitle } from "@/shared/components/DocumentTitle";
 import { useCategoryGroups } from "../../shared/hooks/use-category-groups.ts";
 import { useMonthlyBudgets } from "../../shared/hooks/use-monthly-budgets.ts";
@@ -13,13 +14,14 @@ export function BudgetsPage() {
   return (
     <div className="w-full">
       <DocumentTitle title="Budgets" />
-      <BudgetList
-        key={month}
-        monthlyBudgets={monthlyBudgets}
-        expenseGroups={expenseGroups}
-        totalIncome={totalIncome}
-        onMonthChange={showMonth}
-      />
+      <ViewTransition key={month} enter="view-swap" exit="view-swap" update="none">
+        <BudgetList
+          monthlyBudgets={monthlyBudgets}
+          expenseGroups={expenseGroups}
+          totalIncome={totalIncome}
+          onMonthChange={showMonth}
+        />
+      </ViewTransition>
     </div>
   );
 }

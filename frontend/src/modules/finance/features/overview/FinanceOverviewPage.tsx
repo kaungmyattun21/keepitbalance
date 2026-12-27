@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { todayIn } from "@keepitbalance/shared/dates";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
@@ -54,7 +55,9 @@ export function FinanceOverviewPage() {
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 @4xl/finance:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <SummaryStats key={month} summary={summary} monthlyBudgets={monthlyBudgets} today={today} />
+          <ViewTransition key={month} enter="view-swap" exit="view-swap" update="none">
+            <SummaryStats summary={summary} monthlyBudgets={monthlyBudgets} today={today} />
+          </ViewTransition>
           <FinanceShortcuts month={month} />
         </div>
         <UpcomingBills
@@ -64,18 +67,17 @@ export function FinanceOverviewPage() {
         />
       </div>
 
-      <div
-        key={month}
-        className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 motion-safe:animate-content-fade @4xl/finance:grid-cols-2"
-      >
-        <CategoryBreakdown
-          title="Spending by category"
-          emptyMessage="No expenses this month."
-          categoryTotals={expenseCategories}
-          grandTotal={summary.totalExpense}
-        />
-        <BudgetHighlights monthlyBudgets={monthlyBudgets} className="order-first @4xl/finance:order-none" />
-      </div>
+      <ViewTransition key={month} enter="view-swap" exit="view-swap" update="none">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-6 motion-safe:animate-content-fade @4xl/finance:grid-cols-2">
+          <CategoryBreakdown
+            title="Spending by category"
+            emptyMessage="No expenses this month."
+            categoryTotals={expenseCategories}
+            grandTotal={summary.totalExpense}
+          />
+          <BudgetHighlights monthlyBudgets={monthlyBudgets} className="order-first @4xl/finance:order-none" />
+        </div>
+      </ViewTransition>
     </div>
   );
 }

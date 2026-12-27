@@ -69,6 +69,12 @@ export function SignupPage() {
     >
       <FormAlert message={formError} />
 
+      {authConfig.google && (
+        <>
+          <GoogleButton redirectTo={redirectTo} onError={setFormError} />
+          <FieldSeparator>or</FieldSeparator>
+        </>
+      )}
       <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup>
           <TextField control={form.control} name="name" label="Name" autoComplete="name" />
@@ -86,13 +92,6 @@ export function SignupPage() {
           </Button>
         </FieldGroup>
       </form>
-
-      {authConfig.google && (
-        <>
-          <FieldSeparator>or</FieldSeparator>
-          <GoogleButton redirectTo={redirectTo} onError={setFormError} />
-        </>
-      )}
     </AuthCard>
   );
 }
