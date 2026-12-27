@@ -163,6 +163,21 @@ describe("app shell", () => {
 });
 
 describe("authentication", () => {
+  it("keeps the account menu unmounted when the session endpoint serves the SPA", async () => {
+    server.on(
+      "GET /api/v1/auth/get-session",
+      () =>
+        new Response('<!doctype html><div id="root"></div>', { headers: { "Content-Type": "text/html" } }),
+    );
+    renderAt("/");
+
+    expect(
+      await screen.findByText(/sign-in service returned an unexpected response/i, {}, { timeout: 5000 }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Account menu for/ })).toBeNull();
+    expect(server.calls("GET /api/v1/transactions/summary")).toHaveLength(0);
+  });
+
   it("sends logged-out visitors to /login and remembers where they were going", async () => {
     session = null;
     const router = renderAt("/does-not-exist?month=2026-09");
