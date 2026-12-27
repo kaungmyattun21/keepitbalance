@@ -36,7 +36,8 @@ export const routes: RouteObject[] = [
               ...["", "transactions", "categories", "budgets", "bills"].map((page) => ({
                 path: page ? `finance/${page}` : "finance",
                 Component: PageLoader,
-                loader: ({ request }: LoaderFunctionArgs) => replace(`/${page}${new URL(request.url).search}`),
+                loader: ({ request }: LoaderFunctionArgs) =>
+                  replace(`/${page}${new URL(request.url).search}`),
               })),
             ],
           },
