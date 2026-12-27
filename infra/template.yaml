@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: KeepItBalance Express API
+
+Parameters:
+  ImageUri:
+    Type: String
+    AllowedPattern: '^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[^@:]+@sha256:[a-f0-9]{64}$'
+    Description: Private ECR image pinned by digest in the stack region
+  PublicOrigin:
+    Type: String
+    AllowedPattern: "https://[^/]+"
+  DatabaseUrl:
+    Type: String
+    NoEcho: true
+  AuthSecret:
+    Type: String
+    MinLength: 32
+    NoEcho: true
+
+Resources:
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageUri: !Ref ImageUri
+      ImageConfig:
+        Command: [backend/dist/lambda/api.handler]
+      Architectures: [x86_64]
+      MemorySize: 1024
+      Timeout: 29
+      Role: !GetAtt ApiRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref ApiLogs
+      Environment:
+        Variables:
+          NODE_ENV: production
+          DATABASE_URL: !Ref DatabaseUrl
+          WEB_URL: !Ref PublicOrigin
+          BETTER_AUTH_URL: !Ref PublicOrigin
+          BETTER_AUTH_SECRET: !Ref AuthSecret
+          VOICE_ENTRY_PROVIDER: browser
+          VOICE_ENTRY_LANGUAGE: my-MM
+          RECEIPT_OCR_PROVIDER: tesseract
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /api/v1/{proxy+}
+            Method: ANY
+            PayloadFormatVersion: "2.0"
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WriteApiLogs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogs.Arn
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 7
+
+Outputs:
+  ApiOrigin:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
