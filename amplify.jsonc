@@ -1,0 +1,9 @@
+{
+  "name": "monelance",
+  "deploy": {
+    "install": "npx --yes pnpm@9.15.0 --filter frontend... install --frozen-lockfile",
+    "build": "npx --yes pnpm@9.15.0 --filter frontend... run build",
+    "output_directory": "frontend/dist"
+  },
+  "spa_fallback": "/index.html"
+}

@@ -52,7 +52,7 @@ python3 -m zipfile -c /tmp/keepitbalance-web.zip frontend/dist/*
 
 In Amplify Hosting Basic, choose the manual deployment option. Create a staging branch with the provided HTTPS domain. Reserve the origin with a temporary zip containing just an index.html while setting up the API. Copy the origin without a trailing slash. Upload the tested web zip only after the rewrites are ready. Ensure index.html sits at the archive root. Keep the staging URL private for verification.
 
-For a later GitHub build, authorize the Amplify GitHub app for this repository only. Use the release branch with manual builds, repository root as the app root and the checked-in `amplify.yml`. Build on Node 24. Publish `frontend/dist`. When changing hostnames update PublicOrigin and any Google callback before testing again.
+For the GitHub deployment, authorize the Amplify GitHub app for this repository only and select `deploy/amplify-neon`. Use the repository root (`./`) and the Vite framework preset. The current Amplify console reads `amplify.jsonc`. Amplify Hosting's YAML build system reads `amplify.yml`. Both build the shared package and the frontend and publish `frontend/dist`. The workspace-wide `pnpm build` also compiles the API, which needs Prisma generation. If the console shows that command, use the deploy settings in `amplify.jsonc` and select the latest commit before retrying. Leave Amplify database and authentication provisioning unchecked. When changing hostnames update PublicOrigin and any Google callback before testing again.
 
 ## 4. Deploy the API
 
@@ -83,7 +83,7 @@ In Amplify → Hosting → Rewrites and redirects, replace API_ORIGIN with the H
 ]
 ```
 
-Upload the web zip and trigger a manual deploy. Use Node 24 and the Amplify origin without a trailing slash:
+Deploy the verified GitHub revision or upload the matching web zip for manual hosting. Use Node 24 and the Amplify origin without a trailing slash:
 
 ```sh
 node infra/smoke.mjs "$PUBLIC_ORIGIN" --check-ip
