@@ -11,15 +11,16 @@ import { useCurrentUser } from "@/modules/auth";
 import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 
 import { cn } from "@/shared/lib/utils";
+import { toCents, fromCents } from "../hooks/use-budget-adjustment";
 import { useBudgetForm } from "../hooks/use-budget-form.ts";
 import type { BudgetFormOptions } from "../types.ts";
 
 type BudgetFormProps = BudgetFormOptions & {
-  mode: "setup" | "edit";
+  totalIncome: string;
   onDismiss: () => void;
 };
 
-export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
+export function BudgetForm({ totalIncome, onDismiss, ...options }: BudgetFormProps) {
   const formatMoney = useMoneyFormatter();
   const { currency } = useCurrentUser();
   const idPrefix = useId();
@@ -37,6 +38,7 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
     clearAmounts,
     handleSubmit,
   } = useBudgetForm(options);
+  const unallocatedIncomeCents = toCents(totalIncome) - toCents(monthlyTotal);
   const { isSubmitting } = form.formState;
   const exceptions = new Set(
     options.budgets.filter((budget) => budget.singleMonth).map((budget) => budget.category.id),
@@ -48,8 +50,16 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
   );
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-6">
+    <form
+      aria-label="Manage budgets"
+      noValidate
+      onSubmit={handleSubmit}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !isSubmitting) onDismiss();
+      }}
+      className="overflow-hidden rounded-2xl border bg-card"
+    >
+      <div className="flex flex-col gap-5 p-4 sm:p-6">
         <FormAlert message={formError} />
         <label className="flex flex-col gap-2 text-sm font-medium">
           Apply changes from {formatMonth(options.month)}
@@ -66,7 +76,8 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
             {groups.map((group) => (
               <fieldset key={group.id} className="min-w-0">
                 <legend className="mb-2 w-full text-sm font-semibold">
-                  {group.name} <span className="float-right tabular-nums">{formatMoney(group.total)}</span>
+                  {group.name}{" "}
+                  <span className="float-right font-heading tabular-nums">{formatMoney(group.total)}</span>
                 </legend>
                 {group.indices.length === 0 && (
                   <p className="text-sm text-muted-foreground">No categories in this group yet.</p>
@@ -123,7 +134,10 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
                                 aria-label={`Monthly budget for ${field.categoryName}${currency ? " (" + currency + ")" : ""}`}
                                 aria-invalid={fieldState.invalid}
                                 aria-describedby={fieldState.invalid ? errorId : undefined}
-                                className={cn("text-right tabular-nums", !selected && "opacity-60")}
+                                className={cn(
+                                  "text-right font-heading tabular-nums",
+                                  !selected && "opacity-60",
+                                )}
                               />
                               <FieldError id={errorId} errors={[fieldState.error]} />
                             </div>
@@ -159,20 +173,31 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
           </div>
         )}
       </div>
-      <div className="flex shrink-0 flex-col gap-4 bg-popover px-6 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="flex flex-col gap-4 border-t p-4 sm:p-6">
+        <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums" aria-live="polite">
+          <span>
+            Monthly budget from income <strong>{formatMoney(totalIncome)}</strong>
+          </span>
+          <span className={unallocatedIncomeCents < 0 ? "text-expense" : "text-emerald"}>
+            {formatMoney(fromCents(Math.abs(unallocatedIncomeCents)))}{" "}
+            {unallocatedIncomeCents < 0 ? "over income" : "unallocated"}
+          </span>
+        </div>
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {selectedCount === 0 ? (
             "No categories selected."
           ) : (
             <>
               Monthly limits{" "}
-              <span className="font-semibold text-foreground tabular-nums">{formatMoney(monthlyTotal)}</span>{" "}
+              <span className="font-heading font-semibold text-foreground tabular-nums">
+                {formatMoney(monthlyTotal)}
+              </span>{" "}
               across {selectedCount} {selectedCount === 1 ? "category" : "categories"}
             </>
           )}
         </p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          {mode === "edit" && (
+          {options.budgets.length > 0 && (
             <Button
               type="button"
               variant="ghost"
@@ -183,8 +208,8 @@ export function BudgetForm({ mode, onDismiss, ...options }: BudgetFormProps) {
               Clear all amounts
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={onDismiss}>
-            {mode === "setup" ? "Skip for now" : "Cancel"}
+          <Button type="button" variant="outline" disabled={isSubmitting} onClick={onDismiss}>
+            Cancel
           </Button>
           <Button type="submit" className="sm:min-w-32" disabled={isSubmitting}>
             {isSubmitting ? "Saving…" : "Save budgets"}

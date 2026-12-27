@@ -6,9 +6,9 @@ export { guestOnly, requireSession } from "./features/guards/middleware.ts";
 export { UserMenu } from "./features/account-menu/UserMenu.tsx";
 export { VerifyEmailBanner } from "./features/verify-email/VerifyEmailBanner.tsx";
 
-export async function lazySettingsPage() {
-  const { SettingsPage } = await import("./features/settings/SettingsPage.tsx");
-  return { Component: SettingsPage };
+export async function lazyCurrencySettingsPage() {
+  const { CurrencySettingsPage } = await import("./features/settings/CurrencySettingsPage.tsx");
+  return { Component: CurrencySettingsPage };
 }
 
 export async function lazyLoginPage() {

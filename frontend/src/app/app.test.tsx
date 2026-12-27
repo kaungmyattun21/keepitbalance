@@ -6,6 +6,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { todayIn } from "@keepitbalance/shared/dates";
+import { useCurrencyDisplay } from "@/shared/lib/currency-display";
 import { formatCalendarDate } from "@/shared/lib/format";
 import { api, setUnauthorizedHandler } from "@/shared/lib/api";
 import { queryClient } from "@/shared/lib/query-client";
@@ -117,11 +118,14 @@ describe("app shell", () => {
     expect(document.querySelector(skipLink.getAttribute("href")!)?.tagName).toBe("MAIN");
   });
 
-  it("renders unknown routes as 'not found' inside the shell", async () => {
+  it("shows the missing path and navigation shortcuts for unknown routes", async () => {
     renderAt("/does-not-exist");
 
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
-    expect(screen.getAllByRole("navigation", { name: "Main" }).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/does-not-exist/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Overview" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Go Back" }));
+    expect(await findOverview()).toBeTruthy();
   });
 
   it("retries a temporary server error automatically", async () => {
@@ -152,6 +156,7 @@ describe("app shell", () => {
 
     expect(await screen.findByRole("heading", { name: "Couldn't load this page" })).toBeTruthy();
     expect(screen.getByText("Gone for now")).toBeTruthy();
+    expect(screen.getAllByRole("navigation", { name: "Main" }).length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await findOverview()).toBeTruthy();
   });
@@ -181,7 +186,7 @@ describe("session expiry", () => {
   it("clears cached data and redirects to /login, remembering where the user was", async () => {
     const router = renderAt("/somewhere?month=2026-09");
     redirectToLoginOnSessionExpiry(router);
-    await screen.findByRole("heading", { name: "Page not found" });
+    await screen.findByRole("heading", { name: "No page found" });
     queryClient.setQueryData(["finance", "transactions"], ["private data"]);
 
     session = null;
@@ -288,7 +293,9 @@ describe("quick transaction log", () => {
 
     await userEvent.click(drawer.getByRole("button", { name: "Save Expense -123.45" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quick Entry" })).toBeNull());
-    expect(await screen.findByText("Expense of 123.45 added to Groceries.")).toBeTruthy();
+    expect((await screen.findByText(/Expense of .*added to Groceries/)).textContent).toBe(
+      "Expense of 123.45 added to Groceries.",
+    );
     expect(await server.calls("POST /api/v1/transactions")[0]!.json()).toEqual({
       type: "expense",
       amount: "123.45",
@@ -432,15 +439,49 @@ describe("quick transaction log", () => {
 });
 
 describe("currency settings", () => {
+  it("opens the picker from settings and filters by region and country", async () => {
+    session = sessionFixture({ currency: "THB" });
+    server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
+    server.on("GET /api/v1/me", () => json(200, { ...session!.user, hasFinancialRecords: false }));
+    renderAt("/settings");
+    expect(await screen.findByText(/0 total categories/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: /Currency.*Thai Baht/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Asia" }));
+    expect(screen.queryByRole("button", { name: /US Dollar/ })).toBeNull();
+    await userEvent.type(screen.getByRole("searchbox"), "japan");
+    expect(screen.queryByRole("button", { name: /Thai Baht/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Japanese Yen/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Back to Settings" }));
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
+  });
+
+  it("updates the device preview for a locked account without writing to the profile", async () => {
+    session = sessionFixture({ currency: "USD" });
+    server.on("GET /api/v1/me", () => json(200, { ...session!.user, hasFinancialRecords: true }));
+    server.on("GET /api/v1/category-groups", () => json(200, { data: [] }));
+    renderAt("/settings/currency");
+    try {
+      await userEvent.click(await screen.findByRole("radio", { name: /After/ }));
+      await userEvent.click(screen.getByRole("radio", { name: "Hide .00" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Show code" }));
+      expect(screen.getByText("43,200 USD")).toBeTruthy();
+      expect(screen.getByText("-12.50 USD")).toBeTruthy();
+      await userEvent.click(screen.getByRole("link", { name: "Back to Settings" }));
+      expect(await screen.findByText("43,200 USD")).toBeTruthy();
+      expect(server.calls("PATCH /api/v1/me/currency")).toHaveLength(0);
+    } finally {
+      useCurrencyDisplay.setState({}, true);
+    }
+  });
+
   it("retains the saved code when a change fails", async () => {
     session = sessionFixture({ currency: "EUR" });
     server.on("GET /api/v1/me", () => json(200, { ...session!.user, hasFinancialRecords: false }));
     server.on("PATCH /api/v1/me/currency", () =>
       json(400, { error: { code: "VALIDATION_ERROR", message: "Choose another currency." } }),
     );
-    renderAt("/settings");
-    const select = await screen.findByRole("combobox", { name: "Currency" });
-    await userEvent.selectOptions(select, "USD");
+    renderAt("/settings/currency");
+    await userEvent.click(await screen.findByRole("button", { name: /US Dollar/ }));
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Choose another currency.");
     expect(queryClient.getQueryData<{ user: { currency: string } }>(["auth", "session"])?.user.currency).toBe(
@@ -458,9 +499,8 @@ describe("currency settings", () => {
     });
     renderAt("/");
     await userEvent.click(await screen.findByRole("link", { name: "Choose currency" }));
-    const picker = await screen.findByRole("combobox", { name: "Currency" });
-    await userEvent.selectOptions(picker, "JPY");
-    expect(screen.getByText("¥12,345")).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: /Japanese Yen/ }));
+    expect(screen.getByText("¥43,200")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(
@@ -483,8 +523,8 @@ describe("currency settings", () => {
       json(200, { ...session!.user, currency: "JPY", hasFinancialRecords: true }),
     );
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderAt("/settings");
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Currency" }), "JPY");
+    renderAt("/settings/currency");
+    await userEvent.click(await screen.findByRole("button", { name: /Japanese Yen/ }));
     await userEvent.type(screen.getByLabelText(/Groceries .*Original recurring limit/), "10");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(server.calls("PATCH /api/v1/me/currency")).toHaveLength(1));
@@ -499,9 +539,9 @@ describe("currency settings", () => {
   it("locks a saved currency when the account has records", async () => {
     session = sessionFixture({ currency: "USD" });
     server.on("GET /api/v1/me", () => json(200, { ...session!.user, hasFinancialRecords: true }));
-    renderAt("/settings");
-    const picker = await screen.findByRole("combobox", { name: "Currency" });
-    expect((picker as HTMLSelectElement).disabled).toBe(true);
+    renderAt("/settings/currency");
+    const picker = await screen.findByRole("button", { name: /Japanese Yen/ });
+    expect((picker as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 });

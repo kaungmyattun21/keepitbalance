@@ -72,14 +72,17 @@ export function TransactionList({ categories }: { categories: Category[] }) {
                 </h3>
                 <p
                   className={cn(
-                    "text-right text-body font-bold wrap-anywhere tabular-nums",
+                    "text-right font-heading text-body font-semibold wrap-anywhere tabular-nums",
                     day.netSign === "+" && "text-income",
                     day.netSign === "−" && "text-expense",
                     day.netSign === "" && "text-muted-foreground",
                   )}
                 >
                   <span
-                    className={cn("text-xs font-normal text-muted-foreground", !atPageBoundary && "sr-only")}
+                    className={cn(
+                      "font-sans text-xs font-normal text-muted-foreground",
+                      !atPageBoundary && "sr-only",
+                    )}
                   >
                     {atPageBoundary ? "Page subtotal" : "Daily net"}{" "}
                   </span>

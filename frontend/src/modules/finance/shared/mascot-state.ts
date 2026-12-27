@@ -1,4 +1,6 @@
-export type MascotState = "idle" | "under-budget" | "steady" | "near-limit" | "logging";
+import type { MascotState as DiamondState } from "@/shared/components/DiamondMascot";
+
+export type MascotState = Exclude<DiamondState, "lost" | "logging">;
 
 export type MascotReason =
   "no-budget" | "over-budget" | "nearly-out" | "ahead-of-pace" | "slightly-ahead" | "on-pace";

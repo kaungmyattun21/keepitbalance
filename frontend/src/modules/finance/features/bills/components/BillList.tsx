@@ -1,3 +1,4 @@
+import { Money } from "../../../shared/components/Money";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
 import { Check } from "lucide-react";
 import { billStatus, type BillStatus } from "../bill-status.ts";
@@ -6,7 +7,6 @@ import type { Bill } from "@keepitbalance/shared/finance";
 import { SectionCard } from "@/shared/components/SectionCard";
 import { Button } from "@/shared/components/ui/button";
 import { SheetTrigger } from "@/shared/components/ui/sheet";
-import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 import { formatCalendarDate } from "@/shared/lib/format";
 import { sumMoney } from "@/shared/lib/money";
 
@@ -43,15 +43,19 @@ function StatusChip({ status, paidLabel }: { status: BillStatus; paidLabel?: str
 }
 
 export function BillList({ title, bills, paid = false, today, onEdit, onPay, onDelete }: BillListProps) {
-  const formatMoney = useMoneyFormatter();
   if (!bills.length) return null;
   return (
     <SectionCard
       title={title}
       description={
-        paid
-          ? `${bills.length} ${bills.length === 1 ? "bill" : "bills"} paid · next payments scheduled`
-          : `${bills.length} ${bills.length === 1 ? "bill" : "bills"} · ${formatMoney(sumMoney(bills.map((bill) => bill.amount)))} due`
+        paid ? (
+          `${bills.length} ${bills.length === 1 ? "bill" : "bills"} paid · next payments scheduled`
+        ) : (
+          <>
+            {bills.length} {bills.length === 1 ? "bill" : "bills"} ·{" "}
+            <Money amount={sumMoney(bills.map((bill) => bill.amount))} /> due
+          </>
+        )
       }
     >
       <ul className="divide-y divide-border/75 dark:divide-border">
@@ -96,7 +100,7 @@ export function BillList({ title, bills, paid = false, today, onEdit, onPay, onD
                   {paid && (
                     <span className="mr-2 text-xs font-normal text-muted-foreground">Next payment</span>
                   )}
-                  {formatMoney(bill.amount)}
+                  <Money amount={bill.amount} />
                 </span>
                 {!paid && (
                   <Button size="sm" aria-label={`Mark ${bill.name} paid`} onClick={() => onPay(bill)}>

@@ -4,7 +4,7 @@ import {
   guestOnly,
   lazyForgotPasswordPage,
   lazyLoginPage,
-  lazySettingsPage,
+  lazyCurrencySettingsPage,
   lazyResetPasswordPage,
   lazySignupPage,
   lazyVerifiedPage,
@@ -18,23 +18,31 @@ export const routes: RouteObject[] = [
   {
     path: "/",
     middleware: [requireSession],
-    Component: AppShell,
     ErrorBoundary: RouteErrorBoundary,
     HydrateFallback: PageLoader,
     children: [
       {
-        ErrorBoundary: RouteErrorBoundary,
+        Component: AppShell,
         children: [
-          financeRoute,
-          { path: "settings", lazy: lazySettingsPage },
-          ...["", "transactions", "categories", "budgets", "bills"].map((page) => ({
-            path: page ? `finance/${page}` : "finance",
-            Component: PageLoader,
-            loader: ({ request }: LoaderFunctionArgs) => replace(`/${page}${new URL(request.url).search}`),
-          })),
-          { path: "*", Component: NotFoundPage },
+          {
+            ErrorBoundary: RouteErrorBoundary,
+            children: [
+              financeRoute,
+              {
+                path: "settings",
+                lazy: async () => ({ Component: (await import("./SettingsPage")).SettingsPage }),
+              },
+              { path: "settings/currency", lazy: lazyCurrencySettingsPage },
+              ...["", "transactions", "categories", "budgets", "bills"].map((page) => ({
+                path: page ? `finance/${page}` : "finance",
+                Component: PageLoader,
+                loader: ({ request }: LoaderFunctionArgs) => replace(`/${page}${new URL(request.url).search}`),
+              })),
+            ],
+          },
         ],
       },
+      { path: "*", Component: NotFoundPage },
     ],
   },
   {

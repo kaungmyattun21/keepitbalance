@@ -33,7 +33,7 @@ export function CategoryBreakdown({
       ) : (
         <>
           <p className="text-xs text-muted-foreground">Total spent</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight wrap-anywhere tabular-nums">
+          <p className="mt-1 font-heading text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums">
             {formatMoney(grandTotal)}
           </p>
           <div aria-hidden className="mt-5 mb-6 flex h-2.5 overflow-hidden rounded-full bg-muted">
@@ -61,8 +61,8 @@ export function CategoryBreakdown({
                     {category.name}
                   </span>
                 </span>
-                <span className="max-w-full text-right text-sm wrap-anywhere tabular-nums">
-                  <span className="block font-bold">{formatMoney(category.total)}</span>
+                <span className="max-w-full text-right font-heading text-sm wrap-anywhere tabular-nums">
+                  <span className="block font-semibold">{formatMoney(category.total)}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {Math.round(total > 0 ? (Number(category.total) / total) * 100 : 0)}%
                   </span>

@@ -1,3 +1,4 @@
+import { Money } from "../../../shared/components/Money";
 import type { Transaction } from "@keepitbalance/shared/finance";
 import type { MouseEvent } from "react";
 import { toast } from "sonner";
@@ -12,7 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { ApiError } from "@/shared/lib/api";
-import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 import { formatCalendarDate } from "@/shared/lib/format";
 import { useDeleteTransaction } from "../hooks/use-delete-transaction.ts";
 import { CategoryIcon } from "../../../shared/components/CategoryIcon";
@@ -23,7 +23,6 @@ type DeleteTransactionDialogProps = {
 };
 
 export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransactionDialogProps) {
-  const formatMoney = useMoneyFormatter();
   const deleteTransaction = useDeleteTransaction();
 
   async function confirmDelete(event: MouseEvent) {
@@ -52,7 +51,8 @@ export function DeleteTransactionDialog({ transaction, onClose }: DeleteTransact
                   categoryId={transaction.category.id}
                   className="mr-1 size-6 align-middle"
                 />
-                {`${transaction.category.name}, ${formatMoney(transaction.amount)} on ${formatCalendarDate(transaction.date)}. `}
+                {transaction.category.name}, <Money amount={transaction.amount} /> on{" "}
+                {formatCalendarDate(transaction.date)}.{" "}
               </>
             )}
             This can't be undone.

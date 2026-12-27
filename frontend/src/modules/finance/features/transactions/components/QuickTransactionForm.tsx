@@ -15,7 +15,7 @@ import { FieldError } from "@/shared/components/ui/field";
 import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 import { formatCalendarDate } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
+import { DiamondMascot } from "@/shared/components/DiamondMascot";
 import { categoryGroupsQuery } from "../../../shared/hooks/use-category-groups.ts";
 import { useQuickTransactionForm } from "../hooks/use-quick-transaction-form.ts";
 import { CategoryTiles } from "./CategoryTiles.tsx";
@@ -118,7 +118,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
               </label>
               <div
                 className={cn(
-                  "flex min-w-0 items-center justify-center text-[2.5rem] leading-tight font-bold tracking-[-0.025em] tabular-nums",
+                  "flex min-w-0 items-center justify-center font-heading text-[2.5rem] leading-tight font-semibold tracking-[-0.025em] tabular-nums",
                   income ? "text-income" : "text-foreground",
                 )}
               >
@@ -217,7 +217,7 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
                     aria-label={
                       key === "." ? "Decimal point" : key === "Backspace" ? "Delete last digit" : key
                     }
-                    className="h-[clamp(2.75rem,5.6dvh,3.5rem)] rounded-xl border border-border bg-card text-xl font-semibold tabular-nums hover:bg-muted motion-safe:active:scale-95"
+                    className="h-[clamp(2.75rem,5.6dvh,3.5rem)] rounded-xl border border-border bg-card font-heading text-xl font-semibold tabular-nums hover:bg-muted motion-safe:active:scale-95"
                     onClick={() => pressKey(key)}
                   >
                     {key === "Backspace" ? (
@@ -251,11 +251,19 @@ function EntryForm({ categories, onSaved }: { categories: Category[]; onSaved: (
             disabled={pending || voiceBusy}
             className="h-13 w-full rounded-xl text-base font-semibold [@media(max-height:760px)]:h-11"
           >
-            {saving
-              ? "Saving…"
-              : `Save ${income ? "Income" : "Expense"}${
-                  Number(amount) > 0 ? ` ${income ? "+" : "-"}${formatMoney(amount)}` : ""
-                }`}
+            {saving ? (
+              "Saving…"
+            ) : (
+              <>
+                Save {income ? "Income" : "Expense"}{" "}
+                {Number(amount) > 0 && (
+                  <span className="font-heading">
+                    {income ? "+" : "-"}
+                    {formatMoney(amount)}
+                  </span>
+                )}
+              </>
+            )}
           </Button>
         </div>
       </form>

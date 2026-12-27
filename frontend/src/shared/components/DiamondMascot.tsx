@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { cn } from "@/shared/lib/utils";
-import type { MascotState } from "../mascot-state";
+
+export type MascotState = "idle" | "under-budget" | "steady" | "near-limit" | "logging" | "lost";
 
 const c = (token: string) => `var(--mascot-${token})`;
 
@@ -22,6 +23,7 @@ export function DiamondMascot({ state, className }: { state: MascotState; classN
   const logging = state === "logging";
   const joyful = state === "under-budget";
   const worried = state === "near-limit";
+  const lost = state === "lost";
   const url = (name: string) => `url(#${uid}-${name})`;
 
   return (
@@ -109,6 +111,14 @@ export function DiamondMascot({ state, className }: { state: MascotState; classN
       )}
 
       <g className="m-body">
+        {lost && (
+          <g {...limb}>
+            <path d="M31 51Q14 59 10 43M6 43Q9 39 13 42" />
+            <path d="M97 51Q114 59 118 43M115 42Q119 39 122 43" />
+            <path d="M56 86V107Q56 110 52 110M72 86V107Q72 110 76 110" />
+            <path d="M100 19C100 10 114 11 111 19C110 22 105 21 105 25M105 29v.5" stroke="var(--brand)" />
+          </g>
+        )}
         {levitating && (
           <g {...limb}>
             <path d="M55 86L51 96Q50 100 54 101" />

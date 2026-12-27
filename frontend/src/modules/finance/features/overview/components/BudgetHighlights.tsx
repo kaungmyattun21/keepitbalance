@@ -1,3 +1,4 @@
+import { Money } from "../../../shared/components/Money";
 import { categoryChartColor } from "../../../shared/category-chart-colors";
 import type { Budget, MonthlyBudgets } from "@keepitbalance/shared/finance";
 import { ArrowRight, CircleCheck } from "lucide-react";
@@ -89,7 +90,7 @@ export function BudgetHighlights({
                   />
                 ))}
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-medium tabular-nums">
+              <span className="absolute inset-0 flex items-center justify-center font-heading text-sm font-medium tabular-nums">
                 <span className="max-w-14 text-center text-xs wrap-anywhere">{used}%</span>
               </span>
             </div>
@@ -97,11 +98,11 @@ export function BudgetHighlights({
               <p className="text-xs text-muted-foreground">
                 Budget used{used > 100 && <span className="font-medium text-expense"> · Over budget</span>}
               </p>
-              <p className="mt-1 font-bold wrap-anywhere tabular-nums">
+              <p className="mt-1 font-heading font-semibold wrap-anywhere tabular-nums">
                 {formatMoney(monthlyBudgets.totalSpent)}
               </p>
               <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">
-                of {formatMoney(monthlyBudgets.totalBudget)} planned
+                of <Money amount={monthlyBudgets.totalBudget} /> planned
               </p>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { useCurrentUser } from "@/modules/auth";
+import { Money } from "../../../shared/components/Money";
 import type { MonthlyBudgets, TransactionSummary } from "@keepitbalance/shared/finance";
 import { ArrowDownLeft, ArrowUpRight, Plus } from "lucide-react";
 import { Link } from "react-router";
@@ -7,7 +8,7 @@ import { Card } from "@/shared/components/ui/card";
 import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 
 import { cn } from "@/shared/lib/utils";
-import { DiamondMascot } from "../../../shared/components/DiamondMascot.tsx";
+import { DiamondMascot } from "@/shared/components/DiamondMascot";
 import { useRollingNumber } from "../../../shared/hooks/use-rolling-number.ts";
 import { mascotMood, type MascotReason, type MascotState } from "../../../shared/mascot-state.ts";
 import {
@@ -34,14 +35,23 @@ const barColors: Partial<Record<MascotState, string>> = {
   steady: "bg-champagne",
 };
 
-function budgetLine(budget: BudgetStatus, formatMoney: (amount: string) => string): string {
-  if (budget.remainingCents < 0) return `Over by ${formatMoney(centsToAmount(budget.remainingCents))}`;
-  return `${formatMoney(centsToAmount(budget.remainingCents))} left · ${Math.round(budget.remainingRatio * 100)}%`;
+function budgetLine(budget: BudgetStatus) {
+  const amount = <Money amount={centsToAmount(budget.remainingCents)} />;
+  if (budget.remainingCents < 0) return <>Over by {amount}</>;
+  return (
+    <>
+      {amount} left · <span className="font-heading">{Math.round(budget.remainingRatio * 100)}%</span>
+    </>
+  );
 }
 
-function allowanceLine({ cents, daysLeft }: DailyAllowance, formatMoney: (amount: string) => string): string {
-  const amount = formatMoney(centsToAmount(cents));
-  return daysLeft === 1 ? `${amount} left to spend today` : `${amount} a day for the ${daysLeft} days left`;
+function allowanceLine({ cents, daysLeft }: DailyAllowance) {
+  return (
+    <>
+      <Money amount={centsToAmount(cents)} />{" "}
+      {daysLeft === 1 ? "left to spend today" : `a day for the ${daysLeft} days left`}
+    </>
+  );
 }
 
 export function SummaryStats({
@@ -93,7 +103,7 @@ export function SummaryStats({
                 budget && budget.remainingCents < 0 ? "text-expense" : "text-muted-foreground",
               )}
             >
-              {budget ? budgetLine(budget, formatMoney) : "No budget set"}
+              {budget ? budgetLine(budget) : "No budget set"}
             </p>
             <Link
               to={budgetsLink}
@@ -121,9 +131,7 @@ export function SummaryStats({
               )}
             </div>
           )}
-          {allowance && (
-            <p className="text-body font-medium tabular-nums">{allowanceLine(allowance, formatMoney)}</p>
-          )}
+          {allowance && <p className="text-body font-medium tabular-nums">{allowanceLine(allowance)}</p>}
           <p className="text-body leading-relaxed text-muted-foreground">{moodCaptions[reason]}</p>
         </div>
       </Card>
@@ -151,7 +159,12 @@ export function SummaryStats({
               </span>
               {label}
             </dt>
-            <dd className={cn("text-xl leading-6.5 font-bold wrap-anywhere tabular-nums", color)}>
+            <dd
+              className={cn(
+                "font-heading text-xl leading-6.5 font-semibold wrap-anywhere tabular-nums",
+                color,
+              )}
+            >
               {formatMoney(amount)}
             </dd>
           </Card>

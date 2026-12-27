@@ -37,7 +37,7 @@ export function TransactionTotals({ month }: { month: string }) {
           <dd
             key={month}
             className={cn(
-              "text-xl leading-tight font-bold wrap-anywhere motion-safe:animate-content-fade @2xl/finance:text-2xl @4xl/finance:text-[2rem]",
+              "font-heading text-xl leading-tight font-semibold wrap-anywhere motion-safe:animate-content-fade @2xl/finance:text-2xl @4xl/finance:text-[2rem]",
               balance && (Number(net) < 0 ? "text-expense" : "text-income"),
             )}
           >

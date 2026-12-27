@@ -1,35 +1,25 @@
-import { useState } from "react";
 import { DocumentTitle } from "@/shared/components/DocumentTitle";
-import { Sheet } from "@/shared/components/ui/sheet";
 import { useCategoryGroups } from "../../shared/hooks/use-category-groups.ts";
 import { useMonthlyBudgets } from "../../shared/hooks/use-monthly-budgets.ts";
 import { useMonthParam } from "../../shared/hooks/use-month-param.ts";
+import { useTransactionSummary } from "../../shared/hooks/use-transaction-summary.ts";
 import { BudgetList } from "./components/BudgetList.tsx";
-import { ManageBudgetsDrawer } from "./components/ManageBudgetsDrawer.tsx";
 
 export function BudgetsPage() {
   const { month, showMonth } = useMonthParam();
   const monthlyBudgets = useMonthlyBudgets(month);
+  const { totalIncome } = useTransactionSummary(month);
   const expenseGroups = useCategoryGroups().filter((group) => group.type === "expense");
-  const budgets = monthlyBudgets.groups.flatMap((group) => group.budgets);
-  const hasBudgets = budgets.length > 0;
-  const [drawerOpen, setDrawerOpen] = useState(!hasBudgets && monthlyBudgets.outside.length === 0);
-  const closeDrawer = () => setDrawerOpen(false);
-
   return (
-    <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-      <div className="w-full">
-        <DocumentTitle title="Budgets" />
-        <BudgetList monthlyBudgets={monthlyBudgets} onMonthChange={showMonth} />
-      </div>
-      <ManageBudgetsDrawer
+    <div className="w-full">
+      <DocumentTitle title="Budgets" />
+      <BudgetList
         key={month}
-        month={month}
+        monthlyBudgets={monthlyBudgets}
         expenseGroups={expenseGroups}
-        budgets={budgets}
-        onSaved={closeDrawer}
-        onDismiss={closeDrawer}
+        totalIncome={totalIncome}
+        onMonthChange={showMonth}
       />
-    </Sheet>
+    </div>
   );
 }

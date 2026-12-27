@@ -579,3 +579,38 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+.budget-limit-slider {
+  appearance: none;
+  border-radius: 9999px;
+}
+
+.budget-limit-slider::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.budget-limit-slider::-moz-range-track {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.budget-limit-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: -0.4375rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--emerald);
+}
+
+.budget-limit-slider::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--emerald);
+}
