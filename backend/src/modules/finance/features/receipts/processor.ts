@@ -3,7 +3,6 @@ import { config } from "../../../../shared/config.ts";
 import { prisma } from "../../../../shared/db.ts";
 import type { OcrProvider } from "./ocr-provider.ts";
 import { getReceiptQueue, RECEIPT_QUEUE, type ReceiptJob } from "./queue.ts";
-import { extractReceipt } from "./receipt-extraction.ts";
 
 export async function processReceipt(job: JobWithMetadata<ReceiptJob>, recognize?: OcrProvider) {
   const { receiptId, version } = job.data;
@@ -14,6 +13,7 @@ export async function processReceipt(job: JobWithMetadata<ReceiptJob>, recognize
   try {
     const image = await prisma.receiptImage.findUnique({ where: { receiptId }, select: { data: true } });
     if (!image) return; // Owner/receipt deletion cascades to the image.
+    const { extractReceipt } = await import("./receipt-extraction.ts");
     const { rawText, draft } = await extractReceipt(
       image.data,
       job.signal,

@@ -1,0 +1,11 @@
+{
+  "version": "2.0",
+  "routeKey": "ANY /api/v1/{proxy+}",
+  "rawPath": "/api/v1/health",
+  "rawQueryString": "",
+  "headers": { "host": "localhost" },
+  "requestContext": {
+    "http": { "method": "GET", "path": "/api/v1/health", "sourceIp": "127.0.0.1", "protocol": "HTTP/1.1" }
+  },
+  "isBase64Encoded": false
+}
