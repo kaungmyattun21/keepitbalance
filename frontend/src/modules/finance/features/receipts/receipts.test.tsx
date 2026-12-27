@@ -104,9 +104,23 @@ afterEach(() => {
   server.reset();
   onSaved.mockClear();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("receipt in the transaction form", () => {
+  it("keeps earlier images available without uploads or retries in production", async () => {
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("PROD", true);
+    receipt = { ...receipt, status: "failed", draft: null };
+    renderForm();
+    await userEvent.click(screen.getByRole("button", { name: "Choose saved receipt" }));
+    expect(screen.queryByLabelText("Upload receipt")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Continue an earlier receipt" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Receipt ·/ }));
+    expect(await screen.findByRole("link", { name: "Open original receipt image" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry scan" })).toBeNull();
+  });
+
   it("clears the prior scanned amount when the replacement has a different currency", async () => {
     client.setQueryData(["auth", "session"], { user: { currency: "USD" } });
     renderForm();

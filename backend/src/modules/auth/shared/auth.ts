@@ -26,6 +26,9 @@ export const auth = betterAuth({
   basePath: "/api/v1/auth",
   secret: config.auth.secret,
   trustedOrigins: [config.webUrl],
+  disabledPaths: config.isProduction
+    ? ["/request-password-reset", "/reset-password", "/send-verification-email", "/verify-email"]
+    : [],
 
   database: prismaAdapter(prisma, { provider: "postgresql" }),
 
@@ -61,7 +64,7 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: !config.isProduction,
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user, url }) => {

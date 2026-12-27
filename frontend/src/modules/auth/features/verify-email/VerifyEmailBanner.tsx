@@ -12,7 +12,7 @@ export function VerifyEmailBanner() {
   const session = useSession();
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
 
-  if (!session || session.user.emailVerified) return null;
+  if (import.meta.env.PROD || !session || session.user.emailVerified) return null;
   const { email } = session.user;
 
   async function resend() {

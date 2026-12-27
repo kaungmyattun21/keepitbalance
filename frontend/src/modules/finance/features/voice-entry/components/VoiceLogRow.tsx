@@ -11,8 +11,19 @@ type VoiceLogRowProps = VoiceEntryCallbacks & {
 };
 
 export function VoiceLogRow({ disabled, buttonClassName, children, ...callbacks }: VoiceLogRowProps) {
-  const { supported, listening, processing, checking, example, transcript, error, start, stop, clear } =
-    useVoiceEntry(callbacks);
+  const {
+    supported,
+    privacy,
+    listening,
+    processing,
+    checking,
+    example,
+    transcript,
+    error,
+    start,
+    stop,
+    clear,
+  } = useVoiceEntry(callbacks);
 
   return (
     <div className="grid min-w-0 gap-1.5">
@@ -41,6 +52,9 @@ export function VoiceLogRow({ disabled, buttonClassName, children, ...callbacks 
         )}
         {children}
       </div>
+      {supported && !checking && !listening && !processing && !transcript && (
+        <p className="text-center text-xs text-muted-foreground">{privacy}</p>
+      )}
       {supported && (listening || transcript || error) && (
         <div className="flex min-w-0 items-center justify-center gap-1">
           <p role="status" className="min-w-0 text-center text-body break-words text-emerald empty:sr-only">

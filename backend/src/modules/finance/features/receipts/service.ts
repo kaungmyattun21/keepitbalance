@@ -2,6 +2,7 @@ import { checkAmounts } from "../../../../shared/currency.ts";
 import { createHash } from "node:crypto";
 import type { ConfirmReceiptValues, ReceiptDetail, UploadReceipt } from "@keepitbalance/shared/receipts";
 import type { Page } from "@keepitbalance/shared/api";
+import { config } from "../../../../shared/config.ts";
 import { prisma } from "../../../../shared/db.ts";
 import { badRequest, conflict, notFound } from "../../../../shared/errors.ts";
 import { decodeReceiptImage } from "./image.ts";
@@ -32,7 +33,7 @@ export async function uploadReceipt(userId: string, input: UploadReceipt) {
 
 // Reconcile jobs that exhausted retries after a worker crash, not only caught errors.
 async function refreshFailure(row: ReceiptRow): Promise<ReceiptRow> {
-  if (!row.jobId || !["queued", "processing"].includes(row.status)) return row;
+  if (config.isProduction || !row.jobId || !["queued", "processing"].includes(row.status)) return row;
   const boss = await getReceiptQueue();
   const job = await boss.getJobById(RECEIPT_QUEUE, row.jobId);
   if (job && !["failed", "cancelled"].includes(job.state)) return row;

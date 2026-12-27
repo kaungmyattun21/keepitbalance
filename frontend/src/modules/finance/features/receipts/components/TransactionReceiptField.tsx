@@ -67,7 +67,7 @@ export function TransactionReceiptField({
             disabled={busy}
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? "Hide" : "Add receipt"}
+            {expanded ? "Hide" : import.meta.env.DEV ? "Add receipt" : "Choose saved receipt"}
           </Button>
         )}
         {receiptId && !attached && (
@@ -89,40 +89,44 @@ export function TransactionReceiptField({
       <FormAlert message={selectionError ?? upload.error?.message ?? retry.error?.message ?? null} />
       {!receiptId && expanded && (
         <div className="space-y-3">
-          <label htmlFor={id} className="sr-only">
-            Upload receipt
-          </label>
-          <Input
-            id={id}
-            type="file"
-            accept={receiptImageTypes.join(",")}
-            disabled={busy}
-            aria-describedby={`${id}-help`}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (!file) return;
-              setSelectionError(null);
-              onUploadingChange(true);
-              upload.mutate(file, {
-                onSuccess: ({ data }) => {
-                  if (data.status === "confirmed" && data.transactionId !== transactionId)
-                    setSelectionError(
-                      "This receipt is already attached to another transaction. Open that transaction to view it.",
-                    );
-                  else onSelect(data.id);
-                },
-                onSettled: () => onUploadingChange(false),
-              });
-            }}
-          />
-          <p id={`${id}-help`} className="text-xs text-muted-foreground">
-            JPEG, PNG or WebP · up to 5 MB. Scan to suggest details, or enter them yourself.
-          </p>
-          {upload.isPending && (
-            <p role="status" className="text-sm text-muted-foreground">
-              Uploading receipt…
-            </p>
+          {import.meta.env.DEV && (
+            <>
+              <label htmlFor={id} className="sr-only">
+                Upload receipt
+              </label>
+              <Input
+                id={id}
+                type="file"
+                accept={receiptImageTypes.join(",")}
+                disabled={busy}
+                aria-describedby={`${id}-help`}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  setSelectionError(null);
+                  onUploadingChange(true);
+                  upload.mutate(file, {
+                    onSuccess: ({ data }) => {
+                      if (data.status === "confirmed" && data.transactionId !== transactionId)
+                        setSelectionError(
+                          "This receipt is already attached to another transaction. Open that transaction to view it.",
+                        );
+                      else onSelect(data.id);
+                    },
+                    onSettled: () => onUploadingChange(false),
+                  });
+                }}
+              />
+              <p id={`${id}-help`} className="text-xs text-muted-foreground">
+                JPEG, PNG or WebP · up to 5 MB. Scan to suggest details, or enter them yourself.
+              </p>
+              {upload.isPending && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Uploading receipt…
+                </p>
+              )}
+            </>
           )}
           <Button
             type="button"
@@ -241,16 +245,22 @@ export function TransactionReceiptField({
                       </p>
                     </>
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => retry.mutate()}
-                  >
-                    <RotateCcw aria-hidden />
-                    {retry.isPending ? "Queuing…" : receipt.status === "failed" ? "Retry scan" : "Scan again"}
-                  </Button>
+                  {import.meta.env.DEV && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => retry.mutate()}
+                    >
+                      <RotateCcw aria-hidden />
+                      {retry.isPending
+                        ? "Queuing…"
+                        : receipt.status === "failed"
+                          ? "Retry scan"
+                          : "Scan again"}
+                    </Button>
+                  )}
                 </div>
               )}
             </>

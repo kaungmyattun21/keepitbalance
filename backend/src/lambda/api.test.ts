@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2, Context } from "aws-lambda";
 import sharp from "sharp";
 import { expect, it } from "vitest";
+import { prisma } from "../shared/db.ts";
 import { newAgent, signUp, testUser, WEB_ORIGIN } from "../test/http.ts";
 import { handler } from "./api.ts";
 
@@ -13,7 +14,13 @@ async function invoke(url: string, cookies: string[] = [], body?: object) {
     rawPath,
     rawQueryString,
     cookies,
-    headers: { host: "localhost:3000", origin: WEB_ORIGIN, "content-type": "application/json" },
+    headers: {
+      host: "localhost:3000",
+      origin: WEB_ORIGIN,
+      "content-type": "application/json",
+      "x-forwarded-for": "198.51.100.11",
+      "x-keepitbalance-client-ip": "198.51.100.10",
+    },
     requestContext: {
       accountId: "000000000000",
       apiId: "local",
@@ -48,8 +55,14 @@ it("keeps a session across HTTP API v2 requests and forwards the query and sign-
     password: testUser.password,
   });
   expect(login.statusCode).toBe(200);
+  expect(login.headers?.["cache-control"]).toBe("private, no-store");
+  const latest = await prisma.session.findFirstOrThrow({ orderBy: { createdAt: "desc" } });
+  expect(latest.ipAddress).toBe("192.0.2.1");
   const cookies = login.cookies!.map((value) => value.split(";")[0]!);
-  expect((await invoke("/api/v1/me", cookies)).statusCode).toBe(200);
+  const profile = await invoke("/api/v1/me", cookies);
+  expect(profile.statusCode).toBe(200);
+  expect(profile.headers?.["cache-control"]).toBe("private, no-store");
+  expect((await invoke("/api/v1/me")).statusCode).toBe(401);
   const categories = await invoke("/api/v1/categories", cookies);
   const category = JSON.parse(categories.body!).data.find((row: { type: string }) => row.type === "expense");
   const created = await invoke("/api/v1/transactions", cookies, {

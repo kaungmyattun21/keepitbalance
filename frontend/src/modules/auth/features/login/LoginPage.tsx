@@ -80,11 +80,16 @@ export function LoginPage() {
             type="password"
             autoComplete="current-password"
           />
-          <div className="-mt-3 text-right text-sm">
-            <Link to="/forgot-password" className="text-muted-foreground underline-offset-4 hover:underline">
-              Forgot password?
-            </Link>
-          </div>
+          {import.meta.env.DEV && (
+            <div className="-mt-3 text-right text-sm">
+              <Link
+                to="/forgot-password"
+                className="text-muted-foreground underline-offset-4 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+          )}
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Logging in…" : "Log in"}
           </Button>

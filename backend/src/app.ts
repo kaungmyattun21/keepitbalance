@@ -24,6 +24,10 @@ export const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", config.trustedProxies);
 app.use(helmet());
+app.use((_req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
 app.use(cors({ origin: config.webUrl, credentials: true }));
 app.use(resolveClientAddress);
 

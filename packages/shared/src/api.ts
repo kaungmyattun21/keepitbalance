@@ -13,6 +13,7 @@ export const ERROR_CODES = [
   "GROUP_NOT_EMPTY",
   "BILL_CHANGED",
   "DUPLICATE_NAME",
+  "SERVICE_UNAVAILABLE",
   "INTERNAL_ERROR",
 ] as const;
 

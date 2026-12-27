@@ -50,7 +50,11 @@ export function SignupPage() {
       return;
     }
     await refetchSession();
-    toast.success("Account created. We sent you an email to verify your address.");
+    toast.success(
+      import.meta.env.DEV
+        ? "Account created. We sent you an email to verify your address."
+        : "Account created.",
+    );
     await navigate(redirectTo, { replace: true });
   }
 

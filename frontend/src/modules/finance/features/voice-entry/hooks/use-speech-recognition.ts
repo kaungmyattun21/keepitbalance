@@ -8,7 +8,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   "audio-capture": "No microphone was found.",
   network: "Speech recognition needs an internet connection.",
   "language-not-supported":
-    "Your browser does not support speech recognition in this language. Try AI voice entry.",
+    "Your browser can't transcribe this language. You can type the transaction instead.",
 };
 
 function recognitionConstructor(): SpeechRecognitionConstructor | undefined {

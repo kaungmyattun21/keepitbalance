@@ -7,8 +7,9 @@ const MESSAGES: Record<string, string> = {
   PASSWORD_TOO_LONG: "Password must be at most 128 characters.",
   INVALID_TOKEN: "This link has expired or was already used. Request a new one.",
   INVALID_EMAIL: "Enter a valid email address.",
-  account_not_linked:
-    "You already have an account with this email. Log in with your password, or verify your email first to use Google too.",
+  account_not_linked: import.meta.env.PROD
+    ? "You already have an account with this email. Log in with your password."
+    : "You already have an account with this email. Log in with your password, or verify your email first to use Google too.",
   state_mismatch: "Sign-in was interrupted. Please try again.",
   state_not_found: "Sign-in was interrupted. Please try again.",
   invalid_code: "Sign-in was interrupted. Please try again.",

@@ -94,6 +94,9 @@ export function useVoiceEntry({ onTranscript, onEntry, onBusyChange }: VoiceEntr
 
   return {
     supported: aiEnabled || browser.supported,
+    privacy: useAi
+      ? "Gemini processes the recording to suggest a draft. Use synthetic audio only."
+      : "Your browser may send audio to its speech service.",
     listening,
     processing,
     checking: canSpeak && availability.isPending,

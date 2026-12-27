@@ -157,6 +157,20 @@ afterEach(() => {
 });
 
 describe("voice entry in the transaction form", () => {
+  it.each(["my-MM", "en-US", "th-TH"])(
+    "uses %s for browser dictation and waits for review",
+    async (language) => {
+      server.on("GET /api/v1/transactions/voice-entry", () => json(200, { enabled: false, language }));
+      renderForm();
+      await screen.findByText(/browser may send audio/i);
+      await speak("coffee 85");
+      expect(FakeRecognition.current?.lang).toBe(language);
+      expect(input("Amount").value).toBe("85");
+      expect(server.calls("POST /api/v1/transactions/voice-entry")).toHaveLength(0);
+      expect(server.calls("POST /api/v1/transactions")).toHaveLength(0);
+    },
+  );
+
   it("fills the form from speech and suggests the category last used for the note", async () => {
     server.on("GET /api/v1/transactions/category-suggestion", (request) => {
       expect(new URL(request.url).searchParams.get("note")).toBe("Coffee");

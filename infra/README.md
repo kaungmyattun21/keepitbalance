@@ -1,5 +1,7 @@
 # Local API Lambda
 
+For deployment in Singapore, the ECR push, Neon migrations and HTTPS checks, follow the [manual release guide](release.md).
+
 Run from the repository root with Node 24, pnpm 9.15.0, Docker and SAM CLI. The template maps API Gateway HTTP API payload v2 to the same Express app as `pnpm dev`. The image targets Linux x86-64. The API loads receipt extraction only when a worker processes an image. Continue running `pnpm --filter backend worker:dev` for local OCR.
 
 ## Disposable verification

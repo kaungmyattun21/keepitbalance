@@ -17,6 +17,28 @@ Parameters:
     Type: String
     MinLength: 32
     NoEcho: true
+  GoogleClientId:
+    Type: String
+    Default: ""
+  GoogleClientSecret:
+    Type: String
+    Default: ""
+    NoEcho: true
+  VoiceLanguage:
+    Type: String
+    Default: my-MM
+    AllowedValues: [my-MM, en-US, th-TH]
+  VoiceProvider:
+    Type: String
+    Default: browser
+    AllowedValues: [browser, gemini]
+  VoiceApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+
+Conditions:
+  UseGeminiVoice: !Equals [!Ref VoiceProvider, gemini]
 
 Resources:
   ApiFunction:
@@ -39,8 +61,11 @@ Resources:
           WEB_URL: !Ref PublicOrigin
           BETTER_AUTH_URL: !Ref PublicOrigin
           BETTER_AUTH_SECRET: !Ref AuthSecret
-          VOICE_ENTRY_PROVIDER: browser
-          VOICE_ENTRY_LANGUAGE: my-MM
+          GOOGLE_CLIENT_ID: !Ref GoogleClientId
+          GOOGLE_CLIENT_SECRET: !Ref GoogleClientSecret
+          VOICE_ENTRY_PROVIDER: !Ref VoiceProvider
+          VOICE_ENTRY_LANGUAGE: !Ref VoiceLanguage
+          GEMINI_API_KEY: !If [UseGeminiVoice, !Ref VoiceApiKey, !Ref "AWS::NoValue"]
           RECEIPT_OCR_PROVIDER: tesseract
       Events:
         Api:

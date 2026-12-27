@@ -15,7 +15,8 @@ const receiptKeys = {
   list: (page: number) => [...receiptKeys.all, "list", page] as const,
   detail: (id: string) => [...receiptKeys.all, "detail", id] as const,
 };
-export const receiptPending = (receipt: Receipt) => ["queued", "processing"].includes(receipt.status);
+export const receiptPending = (receipt: Receipt) =>
+  import.meta.env.DEV && ["queued", "processing"].includes(receipt.status);
 
 export function receiptsQuery(page: number) {
   return queryOptions({

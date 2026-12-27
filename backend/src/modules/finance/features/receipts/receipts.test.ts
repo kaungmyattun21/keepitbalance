@@ -49,6 +49,26 @@ async function fetchJob() {
 const purchase = () => ({ categoryId, amount: "6.05", date: "2026-11-09", merchant: "Fresh Market" });
 
 describe("receipt jobs", () => {
+  it("keeps stored images readable without queue activity when processing is disabled", async () => {
+    const id = await upload();
+    const queueAccess = vi.spyOn(queue, "getReceiptQueue");
+    const schedule = vi.spyOn(queue, "scheduleExtraction");
+    const previous = config.isProduction;
+    Object.assign(config, { isProduction: true });
+    try {
+      expect((await agent.post("/api/v1/receipts").send(photo)).status).toBe(503);
+      expect((await agent.post(`/api/v1/receipts/${id}/retry`)).status).toBe(503);
+      expect((await agent.get("/api/v1/receipts")).status).toBe(200);
+      expect((await agent.get(`/api/v1/receipts/${id}`)).status).toBe(200);
+      const original = await agent.get(`/api/v1/receipts/${id}/image`);
+      expect(original.body.toString("base64")).toBe(photo.data);
+      expect(queueAccess).not.toHaveBeenCalled();
+      expect(schedule).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(config, { isProduction: previous });
+    }
+  });
+
   it("saves a normal transaction with its receipt while OCR is pending and exposes it in details", async () => {
     const id = await upload();
     const job = await fetchJob();

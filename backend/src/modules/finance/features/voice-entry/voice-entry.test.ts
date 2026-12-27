@@ -42,6 +42,31 @@ afterEach(() => {
 });
 
 describe("AI voice entry API", () => {
+  it("limits the provider to 25 seconds and returns a generic error on timeout", async () => {
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(AbortSignal.abort(new DOMException("timeout", "TimeoutError")));
+    try {
+      // The provider checks an already expired signal before calling fetch.
+      const res = await agent.post(path).send(voice);
+      expect(timeout).toHaveBeenCalledWith(25_000);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(res.status).toBe(503);
+      expect(res.text).not.toContain(voice.data);
+      expect(await prisma.transaction.count()).toBe(0);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it("rejects recordings over one MiB before contacting Gemini", async () => {
+    const audio = Buffer.alloc(1024 * 1024 + 1);
+    audio.set(Buffer.from(voice.data, "base64"));
+    const data = audio.toString("base64");
+    expect((await agent.post(path).send({ ...voice, data })).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("authenticates the endpoint and reports provider availability", async () => {
     expect((await newAgent().post(path).send(voice)).status).toBe(401);
     expect((await agent.get(path)).body).toEqual({ enabled: true, language: "my-MM" });

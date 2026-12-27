@@ -7,8 +7,19 @@ type VoiceEntryButtonProps = VoiceEntryCallbacks & {
 };
 
 export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonProps) {
-  const { supported, listening, processing, checking, example, transcript, error, start, stop, clear } =
-    useVoiceEntry(callbacks);
+  const {
+    supported,
+    privacy,
+    listening,
+    processing,
+    checking,
+    example,
+    transcript,
+    error,
+    start,
+    stop,
+    clear,
+  } = useVoiceEntry(callbacks);
   if (!supported && !checking) return null;
 
   return (
@@ -47,7 +58,9 @@ export function VoiceEntryButton({ disabled, ...callbacks }: VoiceEntryButtonPro
             ? `Heard: “${transcript}”`
             : listening
               ? `Try “${example}”.`
-              : ""}
+              : checking
+                ? ""
+                : privacy}
       </p>
       {error && (
         <p role="alert" className="w-full text-xs text-destructive">

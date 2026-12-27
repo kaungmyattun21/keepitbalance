@@ -47,7 +47,7 @@ export function ReceiptScanStatus({
           <p role="status" className="min-w-0 flex-1 truncate text-body text-emerald">
             {scanMessage(scan)}
           </p>
-          {receipt?.status === "failed" && (
+          {import.meta.env.DEV && receipt?.status === "failed" && (
             <Button type="button" variant="ghost" size="sm" disabled={scan.retrying} onClick={scan.rescan}>
               Retry
             </Button>

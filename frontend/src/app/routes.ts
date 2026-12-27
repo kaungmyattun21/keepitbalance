@@ -56,11 +56,15 @@ export const routes: RouteObject[] = [
         children: [
           { path: "login", lazy: lazyLoginPage },
           { path: "signup", lazy: lazySignupPage },
-          { path: "forgot-password", lazy: lazyForgotPasswordPage },
+          ...(import.meta.env.DEV ? [{ path: "forgot-password", lazy: lazyForgotPasswordPage }] : []),
         ],
       },
-      { path: "reset-password", lazy: lazyResetPasswordPage },
-      { path: "verified", lazy: lazyVerifiedPage },
+      ...(import.meta.env.DEV
+        ? [
+            { path: "reset-password", lazy: lazyResetPasswordPage },
+            { path: "verified", lazy: lazyVerifiedPage },
+          ]
+        : []),
     ],
   },
 ];

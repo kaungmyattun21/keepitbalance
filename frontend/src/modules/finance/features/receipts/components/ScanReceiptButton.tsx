@@ -11,6 +11,7 @@ type ScanReceiptButtonProps = {
 
 export function ScanReceiptButton({ disabled, onFile, className }: ScanReceiptButtonProps) {
   const input = useRef<HTMLInputElement>(null);
+  if (import.meta.env.PROD) return null;
   return (
     <>
       <Button
