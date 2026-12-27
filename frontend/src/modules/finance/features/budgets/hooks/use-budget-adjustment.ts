@@ -72,12 +72,7 @@ export function useBudgetAdjustment(
     currencyStepCents,
   );
   const allocatedLimitCents = categoryLimitsCents.reduce((sum, limitCents) => sum + limitCents, 0);
-  const monthlySliderCents =
-    limitDraft?.targetId === "total"
-      ? limitDraft.limitCents
-      : allocatedLimitCents > 0
-        ? Math.min(allocatedLimitCents, monthlySliderMaxCents)
-        : monthlySliderMaxCents;
+  const monthlySliderCents = limitDraft?.targetId === "total" ? limitDraft.limitCents : monthlySliderMaxCents;
   const limitsAreValid = categoryLimitsCents.every((limitCents, index) => {
     const categoryBudget = budgets[index]!;
     if (limitCents === 0 && toCents(categoryBudget.amount) === 0) return true;
