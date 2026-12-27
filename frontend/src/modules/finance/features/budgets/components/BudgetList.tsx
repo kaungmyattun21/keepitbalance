@@ -188,6 +188,7 @@ export function BudgetList({ monthlyBudgets, expenseGroups, totalIncome, onMonth
                 className="max-sm:h-10 max-sm:gap-1 max-sm:px-1.5 max-sm:text-sm"
                 variant={isMobile ? "ghost" : "outline"}
                 disabled={budgetAdjustment.isSaving || missingBudgets.length > 0}
+                aria-label="Manage budgets"
                 aria-expanded={isEditingLimits}
                 onClick={() => {
                   budgetAdjustment.setAdjustment(null);
