@@ -7,3 +7,4 @@ export { usePwaUpdatePrompt } from "./features/pwa/use-pwa-update-prompt.ts";
 export { ThemeToggle } from "./features/theme/ThemeToggle.tsx";
 export { Toaster } from "./features/theme/Toaster.tsx";
 export { useApplyTheme } from "./features/theme/use-apply-theme.ts";
+export { useThemeStore } from "./features/theme/theme-store.ts";

@@ -1,13 +1,12 @@
+import { Money } from "./Money";
 import { categoryChartColor } from "../category-chart-colors";
 import { CategoryIcon } from "./CategoryIcon";
 import type { Budget } from "@keepitbalance/shared/finance";
-import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 
 import { Link } from "react-router";
 import { cn } from "@/shared/lib/utils";
 
 export function BudgetProgressItem({ budget, month }: { budget: Budget; month: string }) {
-  const formatMoney = useMoneyFormatter();
   const amount = Number(budget.available);
   const share = amount > 0 ? Number(budget.spent) / amount : 0;
   const isOver = budget.remaining.startsWith("-");
@@ -34,9 +33,9 @@ export function BudgetProgressItem({ budget, month }: { budget: Budget; month: s
               isOver ? "text-expense" : "text-emerald",
             )}
           >
-            {isOver
-              ? `Over by ${formatMoney(budget.remaining.slice(1))}`
-              : `${formatMoney(budget.remaining)} remaining`}
+            {isOver && "Over by "}
+            <Money amount={isOver ? budget.remaining.slice(1) : budget.remaining} />
+            {!isOver && " remaining"}
           </span>
         </div>
         <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
@@ -49,8 +48,14 @@ export function BudgetProgressItem({ budget, month }: { budget: Budget; month: s
           />
         </div>
         <p className="text-caption wrap-anywhere text-muted-foreground tabular-nums">
-          {formatMoney(budget.spent)} spent · Cap {formatMoney(budget.amount)}
-          {budget.rollover && ` + ${formatMoney(budget.carried)} carried`} · {percentage}% used
+          <Money amount={budget.spent} /> spent · Cap <Money amount={budget.amount} />
+          {budget.rollover && (
+            <>
+              {" "}
+              + <Money amount={budget.carried} /> carried
+            </>
+          )}{" "}
+          · <span className="font-heading">{percentage}%</span> used
         </p>
       </Link>
     </li>

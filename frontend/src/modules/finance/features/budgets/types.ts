@@ -17,3 +17,5 @@ export type BudgetFormOptions = {
   budgets: Budget[];
   onSaved: () => void;
 };
+
+export type CategoryBudget = Pick<Budget, "category" | "amount" | "spent" | "carried" | "rollover">;

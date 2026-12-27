@@ -51,7 +51,9 @@ export function TransactionDetailsDialog({
           <div className="space-y-5">
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <dt className="text-muted-foreground">Amount</dt>
-              <dd className="text-right font-bold tabular-nums">{formatMoney(detail.amount)}</dd>
+              <dd className="text-right font-heading font-semibold tabular-nums">
+                {formatMoney(detail.amount)}
+              </dd>
               <dt className="text-muted-foreground">Type</dt>
               <dd className="text-right capitalize">{detail.type}</dd>
               <dt className="text-muted-foreground">Date</dt>

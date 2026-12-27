@@ -8,6 +8,7 @@ import { GroupEditor } from "./components/GroupEditor.tsx";
 import { CategoryGroupCard } from "./components/CategoryGroupCard.tsx";
 
 const returnLabels = new Map([
+  ["/settings", "Back to Settings"],
   ["/", "Back to overview"],
   ["/transactions", "Back to transactions"],
   ["/bills", "Back to bills"],

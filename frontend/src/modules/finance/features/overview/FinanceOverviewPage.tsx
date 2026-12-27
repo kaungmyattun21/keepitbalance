@@ -33,7 +33,7 @@ export function FinanceOverviewPage() {
       <DocumentTitle title="Finance overview" />
       {!user.currency && (
         <Link
-          to="/settings"
+          to="/settings/currency"
           className="self-start text-sm font-medium text-brand underline underline-offset-4"
         >
           Choose currency

@@ -1,11 +1,13 @@
 import type { ReceiptDraft } from "@keepitbalance/shared/receipts";
 import { CalendarDays, Store } from "lucide-react";
 import { useCurrentUser } from "@/modules/auth";
+import { useCurrencyDisplay } from "@/shared/lib/currency-display";
 import { draftWarning } from "@keepitbalance/shared/currency";
 import { formatMoney, formatCalendarDate } from "@/shared/lib/format";
 
 export function ReceiptSummary({ draft }: { draft: ReceiptDraft }) {
   const { currency } = useCurrentUser();
+  const display = useCurrencyDisplay();
   const warning = draft.total && draftWarning(draft.total, draft.detectedCurrency, currency);
   const { merchant, date, total, warnings } = draft;
   return (
@@ -30,10 +32,10 @@ export function ReceiptSummary({ draft }: { draft: ReceiptDraft }) {
         </div>
         <div className="flex items-baseline justify-between gap-3 border-t border-dashed pt-2">
           <dt className="font-semibold">Total</dt>
-          <dd className="min-w-0 text-right font-bold wrap-anywhere tabular-nums">
+          <dd className="min-w-0 text-right font-semibold wrap-anywhere tabular-nums">
             {total ? (
-              <span className="text-lg text-brand">
-                {formatMoney(total, { currency: draft.detectedCurrency ?? currency })}
+              <span className="font-heading text-lg text-brand">
+                {formatMoney(total, { currency: draft.detectedCurrency ?? currency, display })}
               </span>
             ) : (
               "Not detected"

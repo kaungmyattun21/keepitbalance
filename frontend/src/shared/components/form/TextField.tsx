@@ -64,6 +64,7 @@ export function TextField<T extends FieldValues>({
                   : {})}
                 type={type}
                 inputMode={inputMode}
+                className={inputMode === "decimal" ? "font-heading" : undefined}
                 autoComplete={autoComplete}
                 placeholder={placeholder}
                 aria-invalid={fieldState.invalid}

@@ -67,7 +67,7 @@ export function TransactionListItem({
       </button>
       <p
         className={cn(
-          "max-w-[32cqi] min-w-0 text-right text-row font-bold wrap-anywhere",
+          "max-w-[32cqi] min-w-0 text-right font-heading text-row font-semibold wrap-anywhere",
           isIncome ? "text-income" : "text-expense",
         )}
       >

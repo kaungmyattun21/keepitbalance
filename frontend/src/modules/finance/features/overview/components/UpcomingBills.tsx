@@ -1,3 +1,4 @@
+import { Money } from "../../../shared/components/Money";
 import type { Bill } from "@keepitbalance/shared/finance";
 import { ArrowRight, CalendarClock, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
@@ -30,9 +31,13 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
     <SectionCard
       title="Upcoming bills"
       description={
-        upcoming.length > 0
-          ? `${formatMoney(totalDue)} due in the next ${UPCOMING_WINDOW_DAYS} days`
-          : `Next ${UPCOMING_WINDOW_DAYS} days`
+        upcoming.length > 0 ? (
+          <>
+            <Money amount={totalDue} /> due in the next {UPCOMING_WINDOW_DAYS} days
+          </>
+        ) : (
+          `Next ${UPCOMING_WINDOW_DAYS} days`
+        )
       }
       className="h-full"
       action={
@@ -83,7 +88,9 @@ export function UpcomingBills({ bills, today, budgetRemainingCents }: UpcomingBi
                     {dueLabel(daysUntilDue)}
                   </p>
                 </div>
-                <span className="shrink-0 text-body font-bold tabular-nums">{formatMoney(bill.amount)}</span>
+                <span className="shrink-0 font-heading text-body font-semibold tabular-nums">
+                  {formatMoney(bill.amount)}
+                </span>
               </li>
             ))}
           </ul>

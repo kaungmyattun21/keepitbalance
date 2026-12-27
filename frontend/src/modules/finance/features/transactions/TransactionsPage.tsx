@@ -1,7 +1,6 @@
 import { todayIn } from "@keepitbalance/shared/dates";
 import { Shapes } from "lucide-react";
-import type { ReactNode } from "react";
-import { Link, useLocation, useOutletContext } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useCurrentUser } from "@/modules/auth";
 import { DocumentTitle } from "@/shared/components/DocumentTitle";
 import { Button } from "@/shared/components/ui/button";
@@ -17,15 +16,12 @@ export function TransactionsPage() {
   const categories = useCategories();
   const { month, page, categoryId, showMonth } = useTransactionListParams();
   const { pathname, search } = useLocation();
-  const headerActions = useOutletContext<ReactNode>();
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 md:gap-6 md:pt-2">
+    <div className="flex min-w-0 flex-col gap-4 md:gap-6">
       <DocumentTitle title="Transactions" />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto font-heading text-2xl font-semibold @xl/finance:text-3xl @4xl/finance:text-4xl">
-          Transactions
-        </h1>
+        <h1 className="mr-auto text-title">Transactions</h1>
         <Button
           asChild
           variant="outline"
@@ -37,7 +33,6 @@ export function TransactionsPage() {
           </Link>
         </Button>
         <MonthSwitcher className="border bg-card p-1.5" month={month} onMonthChange={showMonth} />
-        <div className="hidden items-center gap-1 border-l pl-3 md:flex">{headerActions}</div>
       </div>
 
       {categoryId ? (

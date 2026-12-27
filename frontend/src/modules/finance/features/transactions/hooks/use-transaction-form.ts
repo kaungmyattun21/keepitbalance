@@ -43,9 +43,19 @@ function formValuesOf(transaction: Transaction, currency?: string | null): Creat
   };
 }
 
-function describeTransaction(transaction: Transaction, formatMoney: (amount: string) => string): string {
+function describeTransaction(
+  transaction: Transaction,
+  action: string,
+  formatMoney: (amount: string) => string,
+) {
   const typeLabel = transaction.type === "income" ? "Income" : "Expense";
-  return `${typeLabel} of ${formatMoney(transaction.amount)}`;
+  return createElement(
+    "span",
+    null,
+    `${typeLabel} of `,
+    createElement("span", { className: "font-heading" }, formatMoney(transaction.amount)),
+    ` ${action}.`,
+  );
 }
 
 export function useTransactionForm({ categories, today, transaction, onSaved }: TransactionFormOptions) {
@@ -174,12 +184,12 @@ export function useTransactionForm({ categories, today, transaction, onSaved }: 
     try {
       if (transaction) {
         const saved = await updateTransaction.mutateAsync({ id: transaction.id, values });
-        toast.success(`${describeTransaction(saved, formatMoney)} updated.`);
+        toast.success(describeTransaction(saved, "updated", formatMoney));
         onSaved?.();
         return;
       }
       const saved = await createTransaction.mutateAsync(values);
-      toast.success(`${describeTransaction(saved, formatMoney)} added to ${saved.category.name}.`);
+      toast.success(describeTransaction(saved, `added to ${saved.category.name}`, formatMoney));
       setHasSuggestedAmount(false);
       form.reset({ ...values, amount: "", note: "", receiptId: undefined });
       onSaved?.();

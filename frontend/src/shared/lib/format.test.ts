@@ -17,6 +17,16 @@ describe("formatMoney", () => {
     expect(formatMoney("1234.5", { currency: "USD", locale: "en-US" })).toBe("$1,234.50");
   });
 
+  it("keeps fractional amounts, signs and precision when positioning the currency", () => {
+    const display = { position: "before", hideZeros: true, showCode: true } as const;
+    expect(formatMoney("-9007199254740993.10", { currency: "EUR", locale: "de-DE", display })).toBe(
+      "-EUR 9.007.199.254.740.993,10",
+    );
+    expect(formatMoney("350", { currency: "JPY", locale: "en-US", display: { hideZeros: false } })).toBe(
+      "¥350.00",
+    );
+  });
+
   it("keeps digits a float would lose", () => {
     // As a JS number this is 9007199254740992 (precision lost); as a string it stays exact.
     expect(formatMoney("9007199254740993.10", { locale: "en-US" })).toBe("9,007,199,254,740,993.10");
