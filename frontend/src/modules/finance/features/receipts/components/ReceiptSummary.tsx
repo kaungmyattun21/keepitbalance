@@ -14,7 +14,7 @@ export function ReceiptSummary({ draft }: { draft: ReceiptDraft }) {
     <div className="min-w-0 space-y-2">
       <dl
         aria-label="Scanned receipt"
-        className="grid min-w-0 gap-2 rounded-xl border bg-card p-3 text-sm text-card-foreground"
+        className="grid min-w-0 gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground"
       >
         <div className="flex items-baseline justify-between gap-3">
           <dt className="flex items-center gap-1.5 text-muted-foreground">

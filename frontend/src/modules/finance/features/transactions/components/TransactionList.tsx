@@ -22,8 +22,9 @@ export function TransactionList({ categories }: { categories: Category[] }) {
   const formatMoney = useMoneyFormatter();
   const user = useCurrentUser();
   const today = todayIn(user.timezone ?? "UTC");
-  const { month, page, categoryId, showPage } = useTransactionListParams();
-  const transactionPage = useTransactions({ month, page, categoryId });
+  const { params, showPage } = useTransactionListParams();
+  const { month, page, categoryId, type } = params;
+  const transactionPage = useTransactions(params);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null);
   const [viewingTransaction, setViewingTransaction] = useState<Transaction | null>(null);
@@ -46,12 +47,16 @@ export function TransactionList({ categories }: { categories: Category[] }) {
       </header>
 
       {isEmpty ? (
-        <Card className="items-center gap-3 rounded-2xl px-4 py-10 text-center">
+        <Card className="items-center gap-3 px-4 py-10 text-center">
           <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <ReceiptText className="size-5" aria-hidden />
           </span>
           <p className="text-sm text-muted-foreground">
-            {page > 1 ? "Nothing on this page." : `No transactions in ${formatMonth(month)} yet.`}
+            {page > 1
+              ? "Nothing on this page."
+              : categoryId || type
+                ? `No transactions match these filters in ${formatMonth(month)}.`
+                : `No transactions in ${formatMonth(month)} yet.`}
           </p>
           {page > 1 && (
             <Button variant="outline" size="sm" onClick={() => showPage(1)}>
@@ -65,7 +70,7 @@ export function TransactionList({ categories }: { categories: Category[] }) {
           const atPageBoundary =
             (index === 0 && page > 1) || (index === days.length - 1 && page < transactionPage.totalPages);
           return (
-            <Card key={day.date} className="gap-0 rounded-2xl py-0">
+            <Card key={day.date} className="gap-0 py-0">
               <header className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-3 @min-[32rem]/activity:px-5">
                 <h3 className="text-body font-bold">
                   <time dateTime={day.date}>{heading}</time>

@@ -18,7 +18,7 @@ type AuthCardProps = {
 
 export function AuthCard({ title, description, footer, children }: AuthCardProps) {
   return (
-    <Card className="animate-rise [--card-spacing:--spacing(7)] sm:[--card-spacing:--spacing(8)]">
+    <Card className="[--card-spacing:--spacing(7)] motion-safe:animate-rise sm:[--card-spacing:--spacing(8)]">
       <DocumentTitle title={title} />
       <CardHeader className="gap-1.5">
         <CardTitle>

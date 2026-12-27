@@ -1,4 +1,9 @@
-import type { Category, CreateTransactionInput, Transaction } from "@keepitbalance/shared/finance";
+import type {
+  Category,
+  CreateTransactionInput,
+  Transaction,
+  TransactionType,
+} from "@keepitbalance/shared/finance";
 
 export type TransactionFormField = keyof CreateTransactionInput;
 
@@ -9,8 +14,12 @@ export type TransactionFormOptions = {
   onSaved?: () => void;
 };
 
-export type TransactionListParams = {
+export type TransactionFilters = {
+  type?: TransactionType;
   categoryId?: string;
+};
+
+export type TransactionListParams = TransactionFilters & {
   month: string;
   page: number;
 };

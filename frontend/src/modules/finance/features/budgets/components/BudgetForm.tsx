@@ -3,6 +3,7 @@ import { formatMonth } from "@/shared/lib/format";
 import { useId } from "react";
 import { Controller } from "react-hook-form";
 import { FormAlert } from "@/shared/components/form/FormAlert";
+import { SelectField } from "@/shared/components/form/SelectField";
 import { Button } from "@/shared/components/ui/button";
 import { FieldError } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
@@ -57,17 +58,20 @@ export function BudgetForm({ totalIncome, onDismiss, ...options }: BudgetFormPro
       onKeyDown={(event) => {
         if (event.key === "Escape" && !isSubmitting) onDismiss();
       }}
-      className="overflow-hidden rounded-2xl border bg-card"
+      className="overflow-hidden rounded-lg border bg-card"
     >
       <div className="flex flex-col gap-5 p-4 sm:p-6">
         <FormAlert message={formError} />
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          Apply changes from {formatMonth(options.month)}
-          <select className="h-10 rounded-lg border bg-card px-3" {...form.register("scope")}>
-            <option value="future">This month and future months</option>
-            <option value="month">This month only</option>
-          </select>
-        </label>
+        <SelectField
+          control={form.control}
+          name="scope"
+          label={`Apply changes from ${formatMonth(options.month)}`}
+          placeholder="Choose months"
+          options={[
+            { value: "future", label: "This month and future months" },
+            { value: "month", label: "This month only" },
+          ]}
+        />
 
         {fields.length === 0 ? (
           <p className="text-sm text-muted-foreground">You don't have any expense categories yet.</p>

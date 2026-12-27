@@ -1,9 +1,11 @@
+import type { TransactionListParams } from "../features/transactions/types";
+
 export const financeKeys = {
   all: ["finance"] as const,
   categoryGroups: () => [...financeKeys.all, "category-groups"] as const,
   categories: () => [...financeKeys.all, "categories"] as const,
   transactions: () => [...financeKeys.all, "transactions"] as const,
-  transactionList: (params: { month: string; page: number; categoryId?: string }) =>
+  transactionList: (params: TransactionListParams) =>
     [...financeKeys.transactions(), "list", params] as const,
   transactionSummary: (month: string) => [...financeKeys.transactions(), "summary", month] as const,
   bills: () => [...financeKeys.all, "bills"] as const,

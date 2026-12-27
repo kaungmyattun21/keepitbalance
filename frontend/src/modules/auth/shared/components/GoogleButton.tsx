@@ -2,33 +2,37 @@ import { useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { authClient } from "../auth-client.ts";
 import { authErrorMessage } from "../auth-errors.ts";
-import { absoluteUrl } from "../redirect.ts";
+import { absoluteUrl, loginPathFor } from "../redirect.ts";
 
 type GoogleButtonProps = {
   redirectTo: string;
-  onError: (message: string) => void;
+  onError: (message: string | null) => void;
 };
 
 export function GoogleButton({ redirectTo, onError }: GoogleButtonProps) {
   const [pending, setPending] = useState(false);
 
   async function signInWithGoogle() {
+    onError(null);
     setPending(true);
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: absoluteUrl(redirectTo),
-      errorCallbackURL: absoluteUrl("/login"),
-    });
-    if (error) {
-      setPending(false);
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: absoluteUrl(redirectTo),
+        errorCallbackURL: absoluteUrl(loginPathFor(new URL(redirectTo, window.location.origin))),
+      });
+      if (!error) return;
       onError(authErrorMessage(error));
+    } catch {
+      onError("Couldn't connect to Google. Please try again.");
     }
+    setPending(false);
   }
 
   return (
-    <Button type="button" variant="outline" disabled={pending} onClick={() => void signInWithGoogle()}>
+    <Button type="button" variant="outline" size="lg" disabled={pending} onClick={signInWithGoogle}>
       <GoogleLogo />
-      Continue with Google
+      {pending ? "Connecting to Google…" : "Continue with Google"}
     </Button>
   );
 }

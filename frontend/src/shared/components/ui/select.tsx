@@ -67,7 +67,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-9 cursor-default items-center rounded-md py-2 pr-9 pl-3 text-sm outline-none select-none focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-brand-subtle data-[state=checked]:text-brand data-disabled:pointer-events-none data-disabled:opacity-50",
+        "relative flex min-h-9 cursor-default items-center rounded-md py-2 pr-9 pl-3 text-sm outline-none select-none not-first:mt-1 focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-brand-subtle data-[state=checked]:text-brand data-disabled:pointer-events-none data-disabled:opacity-50",
         className,
       )}
       {...props}

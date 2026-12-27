@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Bill, Budget, Category, MonthlyBudgets, Transaction } from "@keepitbalance/shared/finance";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -193,6 +193,40 @@ afterEach(() => {
   queryClient.clear();
   server.reset();
   vi.unstubAllGlobals();
+});
+
+it("mounts only the mobile filters on phones and preserves a desktop draft across resizes", async () => {
+  let width = 24;
+  const viewport = new EventTarget();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query === "(width < 40rem)" ? width < 40 : query === "(width < 48rem)" && width < 48;
+    },
+    addEventListener: viewport.addEventListener.bind(viewport),
+    removeEventListener: viewport.removeEventListener.bind(viewport),
+  }));
+  function resize(rem: number) {
+    width = rem;
+    act(() => {
+      viewport.dispatchEvent(new Event("change"));
+    });
+  }
+
+  renderFinance();
+  await screen.findByRole("button", { name: "All categories" });
+  expect(screen.queryByRole("combobox", { name: "Filter by category" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Add transaction" })).toBeNull();
+
+  resize(40);
+  expect(screen.getByRole("combobox", { name: "Filter by category" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "All categories" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Add transaction" })).toBeNull();
+
+  resize(48);
+  await userEvent.type(screen.getByLabelText("Amount"), "42");
+  resize(24);
+  resize(48);
+  expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("42");
 });
 
 describe("add transaction form", () => {
@@ -759,7 +793,7 @@ describe("budgets", () => {
     server.on("PUT /api/v1/budgets", () => json(200, monthlyBudgetsResponse("2026-09")));
     renderFinance("/budgets?month=2026-09");
     const form = await openBudgetForm();
-    await userEvent.selectOptions(form.getByRole("combobox"), "month");
+    await chooseOption(form.getByRole("combobox"), "This month only");
     await userEvent.type(form.getByLabelText("Monthly budget for Groceries"), "75");
     await userEvent.click(form.getByRole("checkbox", { name: /Roll over .*Groceries/ }));
     await userEvent.click(form.getByRole("button", { name: "Save budgets" }));

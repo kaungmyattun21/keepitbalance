@@ -37,7 +37,7 @@ export function SettingsPage() {
           Workspace preferences · Display settings saved on this device
         </p>
       </header>
-      <div className="divide-y overflow-hidden rounded-2xl border bg-card">
+      <div className="divide-y overflow-hidden rounded-lg border bg-card">
         <Link to="/settings/currency" className={linkRow}>
           <CurrencyBadge code={currency ?? null} />
           <div className="flex-1">

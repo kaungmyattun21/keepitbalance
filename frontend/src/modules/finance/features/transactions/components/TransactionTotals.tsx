@@ -4,9 +4,25 @@ import { useMoneyFormatter } from "@/modules/finance/shared/hooks/use-money";
 import { cn } from "@/shared/lib/utils";
 import { useTransactionSummary } from "../../../shared/hooks/use-transaction-summary.ts";
 
-export function TransactionTotals({ month }: { month: string }) {
+import type { TransactionFilters } from "../types";
+
+export function TransactionTotals({ month, filters }: { month: string; filters: TransactionFilters }) {
   const formatMoney = useMoneyFormatter();
-  const { totalIncome, totalExpense, net } = useTransactionSummary(month);
+  const summary = useTransactionSummary(month);
+  const { type, categoryId } = filters;
+  const category = summary.byCategory.find((entry) => entry.categoryId === categoryId);
+
+  function totalFor(kind: "income" | "expense", monthlyTotal: string) {
+    if (type && type !== kind) return "0.00";
+    if (!categoryId) return monthlyTotal;
+    return category?.type === kind ? category.total : "0.00";
+  }
+
+  const totalIncome = totalFor("income", summary.totalIncome);
+  const totalExpense = totalFor("expense", summary.totalExpense);
+  // A filtered selection contains only one transaction type, so keep its exact decimal string.
+  const net =
+    type || categoryId ? (Number(totalExpense) > 0 ? `-${totalExpense}` : totalIncome) : summary.net;
   const totals = [
     { label: "Income", amount: totalIncome, icon: ArrowDownLeft, color: "bg-income-subtle text-income" },
     { label: "Expenses", amount: totalExpense, icon: ArrowUpRight, color: "bg-expense-subtle text-expense" },
@@ -19,7 +35,7 @@ export function TransactionTotals({ month }: { month: string }) {
         <div
           key={label}
           className={cn(
-            "relative flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-4 @3xl/finance:p-5 @4xl/finance:min-h-[7.25rem]",
+            "relative flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-4 @3xl/finance:p-5 @4xl/finance:min-h-[7.25rem]",
             balance && "col-span-2 border-brand/35 bg-brand/10 @2xl/finance:col-span-1",
           )}
         >
