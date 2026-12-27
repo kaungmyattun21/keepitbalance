@@ -1,6 +1,8 @@
-# First public release · Singapore
+# First public release · Mumbai
 
-Use a separate portfolio database and synthetic data. Keep the public release on hold until the checks at the end pass. Record the account plan, remaining credits, end date and selected region in the release notes. Check access to private ECR, IAM, CloudFormation, Lambda, HTTP API, CloudWatch Logs and Amplify Hosting Basic in Singapore. Stop at any upgrade or paid add-on prompt. Image storage, builds, traffic, invocation duration and logs consume allowances or credits. Review Billing after each release.
+Use a separate portfolio database and synthetic data. Keep the public release on hold until the checks at the end pass. Record the account plan, remaining credits, end date and selected region in the release notes. Check access to private ECR, IAM, CloudFormation, Lambda, HTTP API, CloudWatch Logs and Amplify Hosting Basic in Mumbai. Stop at any upgrade or paid add-on prompt. Image storage, builds, traffic, invocation duration and logs consume allowances or credits. Review Billing after each release.
+
+AWS Settings assigns this project to Mumbai (ap-south-1). Verify the private ECR repository URI contains `dkr.ecr.ap-south-1.amazonaws.com` before pushing. Lambda and ECR must share the region. The existing Neon project is in Singapore. Check latency on cold starts and after idle. For another project, set AWS_REGION to its assigned region when running the helper.
 
 ## 1. Prepare the revision and database
 
@@ -11,7 +13,7 @@ git rev-parse HEAD
 git diff --exit-code HEAD
 ```
 
-Create a fresh Neon Free project in AWS Singapore, PostgreSQL 18. Check that the target branch and database are empty in the Neon Tables view. For a populated database inspect `_prisma_migrations` and compare it with `backend/prisma/migrations` before continuing. Keep TLS enabled. Enter the direct (pooling off) URI at the hidden prompt. The Lambda uses the pooled URI only.
+The existing Neon Free project uses AWS Singapore, PostgreSQL 18. Check that the target branch and database are empty in the Neon Tables view. For a populated database inspect `_prisma_migrations` and compare it with `backend/prisma/migrations` before continuing. Keep TLS enabled. Enter the direct (pooling off) URI at the hidden prompt. The Lambda uses the pooled URI only.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -36,7 +38,7 @@ In ECR create one private immutable repository named `keepitbalance-api` using d
 bash infra/push-image.sh keepitbalance-api
 ```
 
-The helper builds a single Linux amd64 image, uses the official AWS CLI Docker image for browser sign-in, resolves the private URI in ap-southeast-1, and shows the destination before pushing. Paste the one-time code only into the waiting terminal. Confirm the target account and type `push`. The script uses a temporary login and prints the digest-pinned ImageUri. Check that ECR shows the full Git SHA as the tag. If the immutable tag already exists, reuse its digest. Record the previous working digest before updating the stack. Count unique compressed layers across retained releases against the 500 MB portfolio target.
+The helper builds a single Linux amd64 image, uses the official AWS CLI Docker image for browser sign-in, resolves the private URI in ap-south-1, and shows the destination before pushing. Paste the one-time code only into the waiting terminal. Confirm the target account and type `push`. The script uses a temporary login and prints the digest-pinned ImageUri. Check that ECR shows the full Git SHA as the tag. If the immutable tag already exists, reuse its digest. Record the previous working digest before updating the stack. Count unique compressed layers across retained releases against the 500 MB portfolio target.
 
 ## 3. Connect the web origin
 
@@ -66,9 +68,9 @@ Validate `sam validate --lint --template-file infra/template.yaml`. Use CloudFor
 | VoiceProvider / VoiceLanguage | browser and my-MM. en-US and th-TH are also available |
 | VoiceApiKey | Empty by default. Use gemini only with an API-only key and synthetic recordings |
 
-The secret inputs are masked. Restrict who can read Lambda configuration. For manual SAM CLI deployment in an authenticated terminal use `sam deploy --template-file infra/template.yaml --region ap-southeast-1 --stack-name keepitbalance-api --guided`. Use the same values in the interactive prompts and decline saving parameters to a configuration file. Use the pinned ECR image without an additional image build. Keep the existing auth secret for subsequent releases.
+The secret inputs are masked. Restrict who can read Lambda configuration. For manual SAM CLI deployment in an authenticated terminal use `sam deploy --template-file infra/template.yaml --region ap-south-1 --stack-name keepitbalance-api --guided`. Use the same values in the interactive prompts and decline saving parameters to a configuration file. Use the pinned ECR image without an additional image build. Keep the existing auth secret for subsequent releases.
 
-Get `ApiOrigin` from Outputs. Verify `curl -fsS "$API_ORIGIN/api/v1/health"` returns status ok. Check Lambda's resolved digest against ECR and confirm the function and log group in Singapore. Browser voice uses the existing authenticated endpoint. Receipts stay readable with new processing paused. Email registration and password login work with auto-login. Email delivery, verification and password recovery are unavailable.
+Get `ApiOrigin` from Outputs. Verify `curl -fsS "$API_ORIGIN/api/v1/health"` returns status ok. Check Lambda's resolved digest against ECR and confirm the function and log group in Mumbai. Browser voice uses the existing authenticated endpoint. Receipts stay readable with new processing paused. Email registration and password login work with auto-login. Email delivery, verification and password recovery are unavailable.
 
 ## 5. Connect the proxy and verify
 

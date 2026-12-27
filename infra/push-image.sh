@@ -7,7 +7,7 @@ if ! git diff --quiet HEAD || [[ -n "$(git ls-files --others --exclude-standard 
   exit 1
 fi
 
-region=ap-southeast-1
+region=${AWS_REGION:-ap-south-1}
 repository=${1:-keepitbalance-api}
 revision=$(git rev-parse HEAD)
 local_image=keepitbalance:"$revision"
@@ -28,7 +28,7 @@ aws() {
 trap 'aws logout --all >/dev/null || true; rm -rf "$scratch"' EXIT
 uri=$(aws ecr describe-repositories --repository-names "$repository" --query 'repositories[0].repositoryUri' --output text)
 echo "Target: $uri:$revision"
-read -rp 'Confirm this is your Singapore repository. Type push to continue: ' confirmation
+read -rp "Confirm this is your repository in $region. Type push to continue: " confirmation
 [[ "$confirmation" == push ]] || exit 1
 
 aws ecr get-login-password | docker --config "$scratch/docker" login --username AWS --password-stdin "${uri%%/*}"
