@@ -18,6 +18,7 @@ async function request(path, cookies = [], body, method = body ? "POST" : "GET")
     origin,
     "content-type": "application/json",
     "x-forwarded-for": "198.51.100.11",
+    "x-viewer-ip": "198.51.100.12",
     "x-keepitbalance-client-ip": "198.51.100.10",
   };
   const payload = body && JSON.stringify(body);

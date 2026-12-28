@@ -1,11 +1,18 @@
 import type { APIGatewayProxyEventV2, Context } from "aws-lambda";
 import sharp from "sharp";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { prisma } from "../shared/db.ts";
 import { newAgent, signUp, testUser, WEB_ORIGIN } from "../test/http.ts";
 import { handler } from "./api.ts";
 
-async function invoke(url: string, cookies: string[] = [], body?: object) {
+afterEach(() => vi.unstubAllEnvs());
+
+async function invoke(
+  url: string,
+  cookies: string[] = [],
+  body?: object,
+  headers: Record<string, string> = {},
+) {
   const [rawPath = "", rawQueryString = ""] = url.split("?");
   const routeKey = "ANY /api/v1/{proxy+}";
   const event: APIGatewayProxyEventV2 = {
@@ -19,6 +26,7 @@ async function invoke(url: string, cookies: string[] = [], body?: object) {
       origin: WEB_ORIGIN,
       "content-type": "application/json",
       "x-forwarded-for": "198.51.100.11",
+      ...headers,
       "x-keepitbalance-client-ip": "198.51.100.10",
     },
     requestContext: {
@@ -46,6 +54,21 @@ async function invoke(url: string, cookies: string[] = [], body?: object) {
   if (!response) throw new Error("Missing Lambda response");
   return response;
 }
+
+it("accepts the viewer address only from the configured distribution", async () => {
+  const secret = "a".repeat(64);
+  vi.stubEnv("CLOUDFRONT_ORIGIN_SECRET", secret);
+  const path = "/api/v1/health";
+  const viewer = { "x-viewer-ip": "203.0.113.4" };
+  expect((await invoke(path, [], undefined, viewer)).statusCode).toBe(403);
+  expect((await invoke(path, [], undefined, { ...viewer, "x-origin-secret": "wrong" })).statusCode).toBe(403);
+  const origin = { "x-origin-secret": secret };
+  expect((await invoke(path, [], undefined, { ...origin, "x-viewer-ip": "invalid" })).statusCode).toBe(403);
+  const signup = await invoke("/api/v1/auth/sign-up/email", [], testUser, { ...origin, ...viewer });
+  expect(signup.statusCode).toBe(200);
+  const session = await prisma.session.findFirstOrThrow();
+  expect(session.ipAddress).toBe(viewer["x-viewer-ip"]);
+});
 
 it("keeps a session across HTTP API v2 requests and forwards the query and sign-out cookies", async () => {
   expect(await invoke("/api/v1/health")).toMatchObject({ statusCode: 200 });

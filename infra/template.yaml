@@ -10,6 +10,12 @@ Parameters:
   PublicOrigin:
     Type: String
     AllowedPattern: "https://[^/]+"
+  OriginSecret:
+    Type: String
+    NoEcho: true
+    Default: ""
+    AllowedPattern: "([a-f0-9]{64})?"
+    Description: Match the hosting stack. Leave empty only for standalone API testing.
   DatabaseUrl:
     Type: String
     NoEcho: true
@@ -59,6 +65,7 @@ Resources:
           NODE_ENV: production
           DATABASE_URL: !Ref DatabaseUrl
           WEB_URL: !Ref PublicOrigin
+          CLOUDFRONT_ORIGIN_SECRET: !Ref OriginSecret
           BETTER_AUTH_URL: !Ref PublicOrigin
           BETTER_AUTH_SECRET: !Ref AuthSecret
           GOOGLE_CLIENT_ID: !Ref GoogleClientId
