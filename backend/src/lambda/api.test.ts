@@ -7,6 +7,10 @@ import { handler } from "./api.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
+it("exports a promise handler without the callback parameter rejected by Lambda Node.js 24", () => {
+  expect(handler.length).toBeLessThan(3);
+});
+
 async function invoke(
   url: string,
   cookies: string[] = [],
@@ -50,7 +54,7 @@ async function invoke(
     body: body && JSON.stringify(body),
     isBase64Encoded: false,
   };
-  const response = await handler(event, {} as Context, () => {});
+  const response = await handler(event, {} as Context);
   if (!response) throw new Error("Missing Lambda response");
   return response;
 }
